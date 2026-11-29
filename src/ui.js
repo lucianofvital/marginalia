@@ -1,5 +1,6 @@
 import { statuses } from './data.js';
 const paths = {
+ image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-4 3 2 4-5 5 6"/>',
  home: '<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',
  archive: '<path d="M4 4h16v4H4zM6 8v12h12V8M10 12h4"/>',
  pen: '<path d="m4 20 4-1 12-12-3-3L5 16zM14 7l3 3"/>',

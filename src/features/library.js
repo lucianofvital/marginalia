@@ -1,7 +1,7 @@
 import { bindPublication } from './publication.js';
-import { newPoem, searchPoems, statuses } from '../data.js';
+import { newPoem, searchPoems } from '../data.js';
 import { badge, card, date, demo, empty, esc, header, icon, options, title } from '../ui.js';
-const filters = { query: '', category: '', status: '', group: '', sort: 'updatedAt', trash: false, favorite: false, layout: 'grid' };
+const filters = { query: '', group: '' };
 export function home(root, { records }) {
   const active = searchPoems(records);
   const highlight = active.find(poem => poem.favorite) || active[0];
@@ -13,7 +13,6 @@ export function home(root, { records }) {
   try { lastEdit = localStorage.getItem('marginalia-last-edit'); } catch {}
   const draft = drafts.find(poem => !poem.demo && poem.id === lastEdit) || drafts.find(poem => !poem.demo) || drafts[0];
   const favorites = active.filter(poem => poem.favorite);
-  const memory = [...active].filter(poem => poem !== highlight).sort((a, b) => (a.lastOpenedAt || a.createdAt).localeCompare(b.lastOpenedAt || b.createdAt))[0];
   root.innerHTML = `
     <section class="welcome">${header('CADERNO DE CHICO PRETO', 'A palavra<br>vive aqui<span>.</span>')}
     <p>${greeting}, Chico. O que te atravessa hoje?</p></section>
@@ -41,16 +40,13 @@ export function home(root, { records }) {
     </a>` : empty('Seu primeiro poema pode começar com um verso.')}
     <div class="section-head"><h2>Fragmentos recentes</h2><a href="#acervo/fragmentos">Ver fragmentos</a></div>
     <div class="cards">${fragments.slice(0, 3).map(card).join('') || empty('Os fragmentos que você criar aparecem aqui.')}</div>
-    ${memory ? `<div class="home-links">
-      <a href="#ler/${encodeURIComponent(memory.id)}"><span>MEMÓRIA DO ACERVO</span><strong>${title(memory)}</strong><small>Reencontre um verso.</small></a>
-    </div>` : ''}
     ${favorites.length ? `<div class="section-head"><h2>Favoritos</h2><a href="#acervo/favoritos">Ver favoritos</a></div><div class="cards">${favorites.slice(0, 3).map(card).join('')}</div>` : ''}
   `;
   root.querySelector('#home-search').onsubmit = event => {
     event.preventDefault();
     const query = root.querySelector('#home-query').value.trim();
     if (!query) return;
-    Object.assign(filters, { query, category: '', status: '', group: '' });
+    Object.assign(filters, { query, group: '' });
     location.hash = 'acervo';
   };
   const input = root.querySelector('#quick-content');
@@ -63,45 +59,40 @@ export function home(root, { records }) {
   };
 }
 export function archive(root, { records, id, mutate }) {
-  filters.favorite = id === 'favoritos';
-  filters.trash = id === 'lixeira';
-  if (id === 'fragmentos' && id !== archive.lastRoute) filters.status = 'fragment';
-  else if (archive.lastRoute === 'fragmentos' && id !== archive.lastRoute && filters.status === 'fragment') filters.status = '';
-  archive.lastRoute = id;
-  const categories = [...new Set(records.filter(p => Boolean(p.deletedAt) === filters.trash).map(p => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  root.innerHTML = `${header('CATÁLOGO PESSOAL', 'Acervo<span>.</span>', `<a class="primary" href="#criar">${icon('plus')} Novo poema</a>`)}
-    <div class="archive-tabs"><a href="#acervo" ${!id || id === 'fragmentos' ? 'aria-current="page"' : ''}>Poemas</a><a href="#acervo/favoritos" ${filters.favorite ? 'aria-current="page"' : ''}>Favoritos</a><a href="#acervo/lixeira" ${filters.trash ? 'aria-current="page"' : ''}>Lixeira</a></div>
-    <div class="archive-tools"><a class="back" href="#palco">Repertórios e Palco</a>
+  const trash = id === 'lixeira';
+  const groupDefault = id === 'fragmentos' ? 'fragment' : id === 'favoritos' ? 'favorite' : trash ? 'trash' : filters.group;
+  root.innerHTML = `${header('CATÁLOGO PESSOAL', 'Acervo<span>.</span>', '<details class="archive-more"><summary>Mais</summary><a class="back" href="#palco">Repertórios e Palco</a></details>')}
+    <div class="archive-tools">
       <label class="search">${icon('search')}<span class="sr">Buscar poemas</span><input type="search" id="query" placeholder="Buscar título, verso ou palavra" value="${esc(filters.query)}"></label>
-      <div class="filter-row">
-      <label>Divisão<select id="group">${options({ '': 'Todas', finished: 'Finalizados', working: 'Em construção', review: 'A classificar' }, filters.group)}</select></label>
-      <label>Categoria<select id="category">${options(Object.fromEntries([['', 'Todas'], ...categories.map(c => [c, c])]), filters.category)}</select></label>
-      <label>Estado<select id="status">${options({ '': 'Todos', ...statuses }, filters.status)}</select></label>
-      <label>Ordenar<select id="sort">${options({ updatedAt: 'Atualização', createdAt: 'Criação', title: 'Título' }, filters.sort)}</select></label>
-      <label>Exibição<select id="layout">${options({ grid: 'Cards', list: 'Lista' }, filters.layout)}</select></label>
-      </div>
+      <label class="archive-filter"><span class="sr">Filtrar acervo</span><select id="group">${options({ '': 'Todos os poemas', favorite: 'Favoritos', finished: 'Finalizados', working: 'Em construção', fragment: 'Fragmentos', review: 'A classificar', trash: 'Lixeira' }, groupDefault)}</select></label>
     </div>
     <p id="count" class="muted" aria-live="polite"></p><div id="results"></div>`;
   const results = root.querySelector('#results');
   function render() {
-    const found = searchPoems(records, filters).filter(poem => {
-      if (!filters.group) return true;
-      if (filters.group === 'finished') return poem.status === 'finished';
-      if (filters.group === 'review') return poem.status !== 'finished' && poem.category === 'A classificar';
-      return poem.status !== 'finished' && poem.category !== 'A classificar';
+    const group = root.querySelector('#group').value;
+    const inTrash = group === 'trash';
+    const found = searchPoems(records, { query: filters.query, trash: inTrash, favorite: group === 'favorite' }).filter(poem => {
+      if (group === 'finished') return poem.status === 'finished';
+      if (group === 'fragment') return poem.status === 'fragment';
+      if (group === 'review') return poem.status !== 'finished' && poem.category === 'A classificar';
+      if (group === 'working') return ['draft', 'developing'].includes(poem.status) && poem.category !== 'A classificar';
+      return true;
     });
     root.querySelector('#count').textContent = `${found.length} ${found.length === 1 ? 'poema' : 'poemas'}`;
-    results.className = filters.trash || filters.layout === 'list' ? 'editorial-list' : 'cards';
-    results.innerHTML = found.map(poem => filters.layout === 'grid' && !filters.trash ? card(poem) : `
+    results.className = inTrash ? 'editorial-list' : 'cards';
+    results.innerHTML = found.map(poem => !inTrash ? card(poem) : `
       <article class="list-row" data-poem="${esc(poem.id)}">
-      <div>${filters.trash ? `<strong>${title(poem)}</strong>` : `<a href="#ler/${encodeURIComponent(poem.id)}">${title(poem)}</a>`}
+      <div><strong>${title(poem)}</strong>
       <small>${date(poem.updatedAt)} · ${esc(poem.category || 'Sem categoria')}</small></div>
       ${demo(poem)}${badge(poem)}
-      ${filters.trash ? `<button class="secondary" data-restore="${esc(poem.id)}">Restaurar</button>` : `<button class="icon-button star" data-star="${esc(poem.id)}" aria-pressed="${poem.favorite}" aria-label="Favoritar ${title(poem)}">${icon('star')}</button>`}
+      <button class="secondary" data-restore="${esc(poem.id)}">Restaurar</button>
       </article>`).join('') || empty('Nenhum poema encontrado.');
   }
-  root.querySelectorAll('input, select').forEach(control => {
-    control.addEventListener('input', () => { filters[control.id] = control.value; render(); });
+  root.querySelector('#query').addEventListener('input', event => { filters.query = event.target.value; render(); });
+  root.querySelector('#group').addEventListener('change', event => {
+    filters.group = event.target.value;
+    if (id) history.replaceState(null, '', '#acervo');
+    render();
   });
   results.addEventListener('click', async event => {
     const button = event.target.closest('[data-restore]');
@@ -121,8 +112,9 @@ export function reader(root, { poem, mutate, notify }) {
       <h1>${title(poem)}</h1><div class="poetry"></div>
       <div class="tags">${poem.tags.map(tag => `<span>#${esc(tag)}</span>`).join('')}</div>
       <div class="actions">${poem.archiveLocked || poem.status === 'finished' ? '<button class="primary" id="copy-poem">Criar nova versão</button>' : `<a class="primary" href="#criar/${encodeURIComponent(poem.id)}">Editar</a>`}
-      <a class="secondary" href="#ensaio/${encodeURIComponent(poem.id)}">Ensaiar</a><a class="secondary" href="#palco/${encodeURIComponent(poem.id)}">Ler no Palco</a><a class="secondary" href="#design/${encodeURIComponent(poem.id)}">Criar peça</a><a class="secondary" href="#expressao/${encodeURIComponent(poem.id)}">Expressão</a>
-      <button id="export-poem" class="secondary">Baixar TXT</button><button id="delete-poem" class="text-button">Mover para lixeira</button></div>
+      <a class="secondary" href="#ensaio/${encodeURIComponent(poem.id)}">Ensaiar</a><a class="secondary" href="#design/${encodeURIComponent(poem.id)}">Criar peça</a></div>
+      <details class="reader-more"><summary>Mais opções</summary><div class="actions"><a class="secondary" href="#palco/${encodeURIComponent(poem.id)}">Ler no Palco</a><a class="secondary" href="#expressao/${encodeURIComponent(poem.id)}">Expressão</a>
+      <button id="export-poem" class="secondary">Baixar TXT</button><button id="delete-poem" class="text-button">Mover para lixeira</button></div></details>
     ${!poem.demo && poem.status === 'finished' ? '<details id="publication"><summary>Página pública</summary><p role="status"></p><div class="actions"><button class="primary" data-publish hidden>Publicar poema</button><button class="secondary" data-unpublish hidden>Retirar publicação</button><a class="back" href="./publico.html">Abrir página pública</a></div></details>' : ''}
     </article>`;
   bindPublication(root, poem, notify);

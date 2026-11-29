@@ -29,6 +29,14 @@
 - O formulário de login está em Perfil → Conta e backup.
 - Em Conta e backup → Atualizar agora, divergências permitem comparar as duas versões. Os textos permanecem separados até revisão manual.
 
+## Estúdio para Instagram e simplificação
+
+O Estúdio ganhou entrada própria no menu, escolha de poema, recorte de versos, peças salvas neste dispositivo e carrossel em ZIP. A prévia usa metade da resolução de exportação. O editor carrega sob demanda e reutiliza Canvas e a biblioteca de ZIP que já estavam no aplicativo.
+
+A pesquisa editorial considerou a consistência de tipografia, paleta e alternância entre cartões e fotografias na produção de Ryane Leão. Duas referências de Behance orientaram o uso do espaço em branco e o ritmo entre páginas. As composições do Marginalia são próprias. [Análise do feed de Ryane Leão](https://periodicos.unemat.br/index.php/ecos/article/download/11297/8940/46708) · [WÖRTERDUFT](https://www.behance.net/gallery/241648345/WOERTERDUFT-Poetry-Book) · [The Life, The List](https://www.behance.net/gallery/249011049/The-Life-The-List-Poetry-Book-Design)
+
+O Acervo ficou com busca e um seletor de visualização. Favoritos, classificações e lixeira ficam nesse mesmo seletor. A leitura mantém Ensaiar e Criar peça à vista e recolhe ações secundárias.
+
 ## Ponto de retomada
 
 1. Validar em celular e computador usando a conta real, incluindo reabertura sem rede e sincronização de poemas após edição.

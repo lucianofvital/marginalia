@@ -1,4 +1,4 @@
-import { empty, header, title } from '../ui.js';
+import { empty, esc, header, title } from '../ui.js';
 
 const formats = { square: [1080, 1080], portrait: [1080, 1350], story: [1080, 1920] };
 const layouts = {
@@ -44,30 +44,90 @@ export function paginateStanzas(text, maxLines, wrapLines) {
   return pages;
 }
 
-export function design(root, { poem, notify }) {
+const formatNames = { square: 'Post quadrado', portrait: 'Post vertical', story: 'Story' };
+const piecesKey = 'marginalia-studio-pieces';
+function readPieces() {
+  try {
+    const value = JSON.parse(localStorage.getItem(piecesKey) || '[]');
+    return Array.isArray(value) ? value : [];
+  } catch { return []; }
+}
+function writePieces(pieces) {
+  localStorage.setItem(piecesKey, JSON.stringify(pieces));
+}
+
+export function design(root, { poem, id, records, notify }) {
+  const pieces = readPieces();
+  const piece = id?.startsWith('peca-') ? pieces.find(item => item.id === id) : null;
+  if (!id) {
+    const available = records.filter(item => !item.deletedAt && item.content.trim()).sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+    root.innerHTML = `${header('POESIA VISUAL', 'Estúdio<span>.</span>')}
+      <form id="studio-poems" class="studio-start">
+        <label for="studio-source">Escolha um poema</label>
+        <div><select id="studio-source" required><option value="">Selecionar do acervo</option>${available.map(item => `<option value="${esc(item.id)}">${title(item)}</option>`).join('')}</select>
+        <button class="primary" ${available.length ? '' : 'disabled'}>Criar peça</button></div>
+      </form>
+      <div class="section-head"><h2>Minhas peças</h2></div>
+      ${pieces.length ? `<div class="editorial-list">${pieces.map(item => `<article class="list-row"><div><a href="#design/${encodeURIComponent(item.id)}">${esc(item.title || 'Sem título')}</a><small>${esc(formatNames[item.format])}</small></div><button type="button" class="secondary" data-remove-piece="${esc(item.id)}">Excluir</button></article>`).join('')}</div>` : empty('As peças que você salvar ficam neste dispositivo.')}
+    `;
+    const form = root.querySelector('#studio-poems');
+    form.onsubmit = event => { event.preventDefault(); location.hash = 'design/' + encodeURIComponent(form.querySelector('select').value); };
+    for (const button of root.querySelectorAll('[data-remove-piece]')) {
+      button.onclick = () => {
+        if (!confirm('Excluir esta peça salva?')) return;
+        try {
+          writePieces(readPieces().filter(item => item.id !== button.dataset.removePiece));
+          design(root, { records, notify });
+        } catch { notify('Não foi possível excluir a peça.'); }
+      };
+    }
+    return;
+  }
+  if (piece) poem = { title: piece.title, content: piece.content, id: piece.poemId };
   if (!poem || poem.deletedAt) { root.innerHTML = empty('Poema indisponível.'); return; }
-  root.innerHTML = `<a class="back" href="#ler/${encodeURIComponent(poem.id)}">Voltar ao poema</a>${header('ESTÚDIO DE PEÇAS', 'Criar peça<span>.</span>')}
+  root.innerHTML = `<a class="back" href="#design">Voltar ao Estúdio</a>${header('ESTÚDIO DE PEÇAS', 'Criar peça<span>.</span>')}
     <div class="design-layout"><form class="repertoire-form" id="art-form">
-      <label>Texto da peça<textarea name="content" rows="9"></textarea></label>
+      <label>Versos da peça<textarea name="content" rows="5"></textarea></label>
+      <button type="button" class="text-button studio-selection" id="art-select">Usar apenas os versos selecionados</button>
+      <div class="studio-controls">
       <label>Formato<select name="format"><option value="square">Post quadrado · 1080 × 1080</option><option value="portrait">Post vertical · 1080 × 1350</option><option value="story">Story · 1080 × 1920</option></select></label>
       <label>Composição<select name="layout"><option value="zine">Zine</option><option value="poster">Cartaz de rua</option><option value="book">Página de livro</option></select></label>
+      </div>
+      <details class="studio-adjust"><summary>Ajustes da peça</summary>
       <label>Cores<select name="contrast"><option value="original">Da composição</option><option value="dark">Alto contraste escuro</option><option value="light">Alto contraste claro</option></select></label>
       <label>Tamanho do verso<input name="size" type="range" min="32" max="100" value="58"></label>
       <label>Margem<input name="margin" type="range" min="52" max="160" value="90"></label>
-      <label>Assinatura<input name="signature" value="Chico Preto" maxlength="80"></label>
+      <label>Assinatura<input name="signature" value="Chico Preto" maxlength="80"></label></details>
       </form><section class="art-preview" aria-label="Prévia da peça">
       <canvas id="art-canvas" aria-label="Composição do poema ${title(poem)}"></canvas>
       <div class="actions"><button class="secondary" id="art-prev">Anterior</button><span id="art-pages" role="status"></span><button class="secondary" id="art-next">Próxima</button></div>
-      <button class="primary" id="art-download">Baixar página em PNG</button></section></div>`;
+      <div class="actions"><button class="primary" id="art-download">Baixar PNG</button><button class="secondary" id="art-save">Salvar peça</button></div>
+      <button class="secondary" id="art-zip" hidden>Baixar carrossel em ZIP</button></section></div>`;
   const find = selector => root.querySelector(selector);
   const form = find('#art-form');
   form.elements.content.value = poem.content;
+  form.elements.format.value = piece?.format || 'portrait';
+  for (const field of ['layout', 'contrast', 'size', 'margin', 'signature']) {
+    if (piece) form.elements[field].value = piece[field];
+  }
+  let selection = '';
+  let savedId = piece?.id;
+  const contentField = form.elements.content;
+  const trackSelection = () => { selection = contentField.value.slice(contentField.selectionStart, contentField.selectionEnd); };
+  contentField.addEventListener('select', trackSelection);
+  find('#art-select').onpointerdown = trackSelection;
+  find('#art-select').onclick = () => {
+    if (!selection.trim()) { notify('Selecione os versos no campo de texto.'); return; }
+    contentField.value = selection;
+    selection = '';
+    form.oninput();
+  };
   const canvas = find('#art-canvas');
   const context = canvas.getContext('2d');
   if (!context) { notify('A prévia de imagens não está disponível neste navegador.'); return; }
   let page = 0;
 
-  function paint() {
+  function paint(target = canvas, preview = true) {
     const { format, layout, contrast, size, signature, content, margin: spacing } = form.elements;
     const [width, height] = formats[format.value];
     const style = { ...layouts[layout.value] };
@@ -76,8 +136,10 @@ export function design(root, { poem, notify }) {
     const font = Number(size.value);
     const margin = Number(spacing.value);
     const leading = Math.round(font * 1.22);
-    canvas.width = width;
-    canvas.height = height;
+    target.width = preview ? width / 2 : width;
+    target.height = preview ? height / 2 : height;
+    const context = target.getContext('2d');
+    context.scale(preview ? .5 : 1, preview ? .5 : 1);
     context.font = `600 ${font}px ${style.family}`;
     const pages = paginateStanzas(content.value, Math.floor((height - margin * 2 - 180) / leading), text => wrap(text, width - margin * 2, context));
     page = Math.min(page, pages.length - 1);
@@ -85,6 +147,15 @@ export function design(root, { poem, notify }) {
     context.fillRect(0, 0, width, height);
     context.fillStyle = style.accent;
     context.fillRect(margin, margin, layout.value === 'poster' ? width - margin * 2 : 130, 7);
+    if (layout.value === 'zine') {
+      context.strokeStyle = style.accent;
+      context.lineWidth = 2;
+      context.strokeRect(margin - 16, margin - 20, width - 2 * margin + 32, height - 2 * margin + 44);
+    }
+    if (layout.value === 'book') {
+      context.fillStyle = style.accent;
+      context.fillRect(margin, height - margin - 56, width - margin * 2, 2);
+    }
     context.fillStyle = style.ink;
     context.font = '700 34px Instrument Sans, sans-serif';
     context.fillText(poem.title || 'Sem título', margin, margin + 62, width - margin * 2);
@@ -97,6 +168,8 @@ export function design(root, { poem, notify }) {
       context.fillText(`${page + 1}/${pages.length}`, width - margin, height - margin);
       context.textAlign = 'left';
     }
+    if (!preview) return pages.length;
+    find('#art-zip').hidden = pages.length < 2 || !content.value.trim();
     find('#art-pages').textContent = `Página ${page + 1} de ${pages.length}`;
     find('#art-prev').disabled = !page;
     find('#art-next').disabled = page >= pages.length - 1;
@@ -107,15 +180,60 @@ export function design(root, { poem, notify }) {
   find('#art-next').onclick = () => { page++; paint(); };
   find('#art-download').onclick = () => {
     const number = page + 1;
-    canvas.toBlob(blob => {
+    const output = document.createElement('canvas');
+    paint(output, false);
+    output.toBlob(blob => {
       if (!blob) { notify('Não foi possível exportar a peça.'); return; }
       const url = URL.createObjectURL(blob);
       const download = document.createElement('a');
       download.href = url;
-      download.download = `marginalia-${number}.png`;
+      download.download = `marginalia-${String(number).padStart(2, '0')}.png`;
       download.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }, 'image/png');
+  };
+  find('#art-save').onclick = () => {
+    if (!contentField.value.trim()) { notify('Inclua versos na peça antes de salvar.'); return; }
+    const fields = Object.fromEntries(new FormData(form));
+    const saved = { ...fields, id: savedId || 'peca-' + crypto.randomUUID(), poemId: poem.id, title: poem.title };
+    try {
+      writePieces([saved, ...readPieces().filter(item => item.id !== saved.id)]);
+      savedId = saved.id;
+      history.replaceState(null, '', '#design/' + encodeURIComponent(saved.id));
+      notify('Peça salva neste dispositivo.');
+    } catch { notify('Não foi possível guardar a peça neste dispositivo.'); }
+  };
+  find('#art-zip').onclick = async event => {
+    const button = event.currentTarget;
+    const initialPage = page;
+    const controls = [...root.querySelectorAll('#art-form input, #art-form select, #art-form textarea, .art-preview button, #art-select')].filter(control => !control.disabled);
+    controls.forEach(control => { control.disabled = true; });
+    button.textContent = 'Preparando carrossel…';
+    try {
+      const { zipSync } = await import('../../assets/vendor/fflate.mjs');
+      const output = document.createElement('canvas');
+      const total = paint(output, false);
+      const files = {};
+      for (let index = 0; index < total; index++) {
+        page = index;
+        paint(output, false);
+        const blob = await new Promise(resolve => output.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error();
+        files[`marginalia-${String(index + 1).padStart(2, '0')}.png`] = new Uint8Array(await blob.arrayBuffer());
+      }
+      const url = URL.createObjectURL(new Blob([zipSync(files, { level: 0 })], { type: 'application/zip' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'marginalia-carrossel.zip';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch { notify('Não foi possível exportar o carrossel.'); }
+    finally {
+      controls.forEach(control => { control.disabled = false; });
+      page = initialPage;
+      button.textContent = 'Baixar carrossel em ZIP';
+      paint();
+    }
   };
   paint();
   if (document.fonts) {

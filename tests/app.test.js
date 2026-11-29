@@ -63,6 +63,7 @@ test('criação, edição, releitura, busca, favoritos, lixeira e palco pelas ro
     $('#home-search').requestSubmit();
     await wait(() => $('#query'));
     assert.equal($('#query').value, 'MEMORIA');
+    assert.equal(document.querySelectorAll('.archive-tools select').length, 1);
     assert.ok($('#results [data-poem="' + poemId + '"]'));
     await open('#criar/' + poemId, '#poem-content');
     assert.equal($('#poem-content').value, content);
@@ -132,6 +133,9 @@ test('criação, edição, releitura, busca, favoritos, lixeira e palco pelas ro
     assert.equal((await poems.all()).find(poem => poem.id === poemId).archiveLocked, true);
     await open('#criar/' + poemId, '.empty');
     assert.match($('.empty').textContent, /Arquivo autoral/);
+    await open('#design', '#studio-source');
+    assert.ok([...$('#studio-source').options].some(option => option.value === poemId));
+    assert.match($('#main').textContent, /Minhas peças/);
     assert.deepEqual(errors, []);
   } finally {
     dom.window.close();
