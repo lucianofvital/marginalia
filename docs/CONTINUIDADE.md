@@ -88,3 +88,11 @@ O histórico permite comparar o texto anterior com o atual antes de recuperar um
 O modo Vogais parecidas sugere palavras com sequência vocálica semelhante a partir da última vogal tônica, mesmo quando as consoantes mudam. O filtro conta sons vocálicos no final, conforme a pronúncia da base. Ele não conta sílabas gramaticais nem poéticas. Buscas recentes e sugestões guardadas ficam separadas por caderno. O histórico pode ser limpo na própria tela.
 
 O vocabulário continua sendo o mesmo arquivo comprimido. O mecanismo agrupa palavras pelo primeiro som do final tônico quando o vocabulário é usado pela primeira vez. A busca por final escrito permanece disponível separadamente. Nenhuma base, licença ou dependência nova.
+
+## Escrita com rimas e áudio
+
+O Laboratório de rimas fica na tela Escrever, ao lado do texto em telas largas e abaixo dele no celular. Rimar verso busca pela palavra selecionada ou pela última palavra da linha atual. É possível experimentar outra opção no mesmo lugar sem tocar nos versos vizinhos. Se o texto mudar, a sugestão pede uma nova busca. O laboratório oferece rimas por som, vogais parecidas e busca por letras finais. Continua usando o índice offline do FalaBrasil e do fserb/pt-br.
+
+Em Áudio do poema, após salvar um verso, é possível gravar ou importar um arquivo de até 30 MB. O áudio pode ser ouvido e baixado na escrita e na leitura. Em navegadores que permitem compartilhar arquivos, há também Compartilhar áudio. Cada poema tem um áudio neste navegador. A substituição e a exclusão pedem confirmação.
+
+13 testes automatizados passaram. Verificação em Chromium a 320 px e 1440 px, sem rede após o carregamento inicial, cobriu troca de rima no mesmo verso, proteção contra troca após edição do texto, importação de WAV, leitura do arquivo e download após reabertura. Compartilhamento nativo ainda requer verificação em dispositivos reais.

@@ -1,3 +1,4 @@
+import { bindVoice, voicePanel } from './voice.js';
 import { bindWritingTools } from './writing-tools.js';
 import { newPoem, notebookKey, poems, statuses } from '../data.js';
 import { date, download, empty, esc, options } from '../ui.js';
@@ -15,16 +16,28 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
   if (!id) sessionStorage.removeItem(notebookKey('marginalia-quick'));
   root.innerHTML = `<section class="writing-desk" aria-labelledby="writing-title">
     <header class="page-heading writing-heading"><h1 id="writing-title">Escrever<span>.</span></h1><button class="secondary" id="focus-mode" type="button" aria-pressed="false">Modo foco</button></header>
-    <form class="editor" id="writing">
+    <div class="writing-workspace"><form class="editor" id="writing">
       <div class="editor-fields"><label for="poem-title" class="sr">Título do poema</label><input id="poem-title" name="title" class="poem-title" placeholder="Título do poema" autocomplete="off">
       <label for="poem-content" class="sr">Versos</label><textarea name="content" id="poem-content" placeholder="Escreva seu primeiro verso…" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea></div>
-      <div class="editor-bar"><div><span id="counts"></span><span id="reading-time"></span><span id="save-state" aria-live="polite"></span></div><div class="actions"><a id="read-link" class="text-button" hidden>Ler poema</a><button class="primary" type="submit">Salvar</button></div></div>
+      <div class="editor-bar"><div><span id="counts"></span><span id="reading-time"></span><span id="save-state" aria-live="polite"></span></div><div class="actions"><button class="secondary" id="rhyme-from-verse" type="button">Rimar verso</button><a id="read-link" class="text-button" hidden>Ler poema</a><button class="primary" type="submit">Salvar</button></div></div>
       <details class="editor-options"><summary>Detalhes do poema</summary><div class="editor-details">
       <label>Estado<select name="status">${options(Object.fromEntries(Object.entries(statuses).filter(([key]) => key !== 'finished')), record.status)}</select></label>
       <label>Categoria<input name="category" value="${esc(record.category)}" autocomplete="off"></label>
       <label>Sentimentos e tags, separados por vírgula<input name="tags" placeholder="saudade, raiva, pertencimento" value="${esc(record.tags.join(', '))}" autocomplete="off"></label>
       </div><button class="secondary" type="button" id="finalize">Finalizar poema</button></details>
     </form>
+    <aside class="rhyme-desk" aria-labelledby="rhyme-title">
+      <h2 id="rhyme-title">Laboratório de rimas</h2>
+      <p id="active-verse" class="muted"></p>
+      <form id="rhyme-form" class="repertoire-form">
+        <label>Palavra<input name="word" required maxlength="80" autocomplete="off"></label>
+        <label>Buscar por<select name="mode"><option value="rhyme">Rimas por som</option><option value="vowels">Vogais parecidas</option><option value="spelling">Letras finais</option></select></label>
+        <button class="secondary">Buscar rimas</button>
+      </form>
+      <p id="rhyme-status" role="status"></p><div id="rhyme-output"></div>
+      <a class="back" href="#palavras">Histórico e banco de palavras</a>
+    </aside></div>
+    ${voicePanel('Áudio do poema', !poem)}
     <div class="install-slot"></div>
     <details class="writing-tools"><summary>Ferramentas de escrita</summary>
     <details class="settings-block"><summary>Revisar texto</summary>
@@ -38,7 +51,6 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
     <form id="capture-fragment" class="repertoire-form"><label>Verso ou ideia<textarea id="fragment-input" rows="3" required placeholder="Guarde um trecho para usar depois"></textarea></label><button class="primary">Guardar fragmento</button></form></details>
     <details class="settings-block"><summary>Banco de fragmentos</summary><label>Buscar fragmentos <input id="fragment-search" type="search"></label><div id="fragment-bank"></div></details>
     <details class="settings-block"><summary>Juntar ideias de rascunhos</summary><p class="muted">Selecione um trecho ou insira o texto todo.</p><div id="draft-bank"></div></details>
-    <details class="settings-block" id="rhyme-panel"><summary>Laboratório de rimas</summary><a class="back" href="#palavras">Abrir laboratório de palavras</a><form id="rhyme-form" class="repertoire-form"><label>Palavra<input name="word" required></label><button class="secondary">Buscar rimas</button></form><div id="rhyme-output" aria-live="polite"></div></details>
     <details id="versions"><summary>Histórico de versões</summary><div id="history"></div></details>
     </details></section>`;
   const form = root.querySelector('form');
@@ -58,6 +70,7 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
   let pending = Promise.resolve();
   let persisted = Boolean(poem);
   let revision = 0;
+  let cleanupVoice = poem ? bindVoice(root, poem) : null;
   function fields() {
     const data = new FormData(form);
     return { title: data.get('title'), content: data.get('content'), status: data.get('status'), category: data.get('category').trim(), tags: [...new Set(data.get('tags').split(',').map(tag => tag.trim()).filter(Boolean))] };
@@ -106,6 +119,7 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
       }
       if (number === revision) { dirty = false; localStorage.removeItem(key); }
       if (form.isConnected) {
+        if (!cleanupVoice) cleanupVoice = bindVoice(root, saved);
         update();
         if (root.querySelector('#versions')?.open) await showHistory();
       }
@@ -232,6 +246,7 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
     window.removeEventListener('pagehide', flush);
     document.removeEventListener('visibilitychange', flush);
     root.classList.remove('focus-mode');
+    cleanupVoice?.();
     await save();
   };
 }

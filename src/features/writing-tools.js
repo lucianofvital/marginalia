@@ -83,21 +83,67 @@ export function bindWritingTools(root, { record, records, mutate, notify, form, 
   };
   const rhymeForm = root.querySelector('#rhyme-form');
   const output = root.querySelector('#rhyme-output');
+  const status = root.querySelector('#rhyme-status');
   const query = rhymeForm.elements.word;
-  root.querySelector('#rhyme-panel').ontoggle = event => {
-    if (event.target.open && !query.value) query.value = textarea.value.slice(0, textarea.selectionEnd).trim().match(/[\p{L}\p{M}]+$/u)?.[0] || '';
+  let target;
+
+  function currentLine() {
+    const cursor = textarea.selectionStart;
+    const from = cursor ? textarea.value.lastIndexOf('\n', cursor - 1) + 1 : 0;
+    const next = textarea.value.indexOf('\n', cursor);
+    return { from, to: next < 0 ? textarea.value.length : next };
+  }
+
+  function updateVerse() {
+    const { from, to } = currentLine();
+    const line = textarea.value.slice(from, to).trim();
+    const count = line ? line.split(/\s+/).length : 0;
+    root.querySelector('#active-verse').textContent = count
+      ? `Verso atual · ${count} ${count === 1 ? 'palavra' : 'palavras'}`
+      : 'Busque uma palavra ou use o verso atual.';
+  }
+
+  for (const event of ['input', 'click', 'keyup', 'select', 'focus']) textarea.addEventListener(event, updateVerse);
+  updateVerse();
+
+  root.querySelector('#rhyme-from-verse').onclick = () => {
+    const { from, to } = currentLine();
+    const selected = textarea.value.slice(textarea.selectionStart, textarea.selectionEnd);
+    const pattern = /[\p{L}\p{M}]+/gu;
+    const line = textarea.value.slice(from, to);
+    const word = [...line.matchAll(pattern)].at(-1);
+    const selection = selected.trim().match(/^[\p{L}\p{M}]+$/u);
+    if (selection || word) {
+      const start = selection ? textarea.selectionStart + selected.indexOf(selection[0]) : from + word.index;
+      const text = selection?.[0] || word[0];
+      target = { value: textarea.value, from: start, to: start + text.length };
+      query.value = text;
+      rhymeForm.elements.mode.value = 'rhyme';
+      rhymeForm.requestSubmit();
+    } else target = null;
+    query.focus();
   };
+  query.oninput = () => { target = null; };
+
   rhymeForm.onsubmit = async event => {
     event.preventDefault();
     const button = rhymeForm.querySelector('button');
+    const word = query.value.trim();
+    if (!word || button.disabled) return;
+    const mode = rhymeForm.elements.mode.value;
+    const requestedTarget = target;
     button.disabled = true;
-    output.textContent = 'Buscando rimas…';
+    output.replaceChildren();
+    status.textContent = 'Buscando sugestões…';
     try {
-      const { findRhymes } = await import('../rhymes.js');
-      const { exact, near, found } = await findRhymes(query.value);
-      output.replaceChildren();
-      if (!found) { output.textContent = 'Essa pronúncia ainda não está na base. Experimente outra grafia ou uma palavra próxima.'; return; }
-      for (const [label, words] of [['Perfeitas', exact], ['Imperfeitas', near]]) {
+      const { findRhymes, findEndings } = await import('../rhymes.js');
+      const result = mode === 'spelling' ? null : await findRhymes(word, { includeAssonance: mode === 'vowels' });
+      if (result && !result.found) { status.textContent = 'Essa pronúncia ainda não está na base. Experimente outra palavra ou busque por letras finais.'; return; }
+      const groups = mode === 'spelling' ? [['Mesmas letras no final', await findEndings(word)]]
+        : mode === 'vowels' ? [['Vogais parecidas', result.assonance]]
+        : [['Rimas perfeitas', result.exact], ['Rimas aproximadas', result.near]];
+      status.textContent = requestedTarget ? 'Toque numa sugestão para testar no verso.' : 'Toque numa sugestão para inserir no poema.';
+      for (const [label, words] of groups) {
         const section = document.createElement('section');
         const heading = document.createElement('h3');
         heading.textContent = label;
@@ -105,17 +151,28 @@ export function bindWritingTools(root, { record, records, mutate, notify, form, 
         const list = document.createElement('div');
         list.className = 'rhyme-list';
         if (!words.length) list.textContent = 'Nenhuma sugestão.';
-        for (const word of words) {
+        for (const suggestion of words) {
           const chip = document.createElement('button');
           chip.type = 'button';
           chip.className = 'secondary';
-          chip.textContent = word;
+          chip.textContent = suggestion;
           chip.onclick = () => {
-            const start = textarea.selectionStart;
-            const end = textarea.selectionEnd;
-            const spacer = start === end && start && !/\s/.test(textarea.value[start - 1]) ? ' ' : '';
-            textarea.setRangeText(spacer + word, start, end, 'end');
+            if (requestedTarget && requestedTarget.value !== textarea.value) {
+              status.textContent = 'O texto mudou. Use Rimar verso novamente para escolher o trecho.';
+              return;
+            }
+            const start = requestedTarget?.from ?? textarea.selectionStart;
+            const end = requestedTarget?.to ?? textarea.selectionEnd;
+            const left = !requestedTarget && start === end && /[\p{L}\p{N}]/u.test(textarea.value[start - 1] || '') ? ' ' : '';
+            const right = !requestedTarget && start === end && /[\p{L}\p{N}]/u.test(textarea.value[end] || '') ? ' ' : '';
+            textarea.setRangeText(left + suggestion + right, start, end, 'end');
+            if (requestedTarget) {
+              requestedTarget.value = textarea.value;
+              requestedTarget.to = start + suggestion.length;
+            }
+            status.textContent = suggestion + ' entrou no verso.';
             change();
+            updateVerse();
             textarea.focus();
           };
           list.append(chip);
@@ -123,7 +180,7 @@ export function bindWritingTools(root, { record, records, mutate, notify, form, 
         section.append(list);
         output.append(section);
       }
-    } catch { output.textContent = 'Não foi possível carregar as rimas.'; }
+    } catch { status.textContent = 'Não foi possível carregar as sugestões.'; }
     finally { button.disabled = false; }
   };
 }

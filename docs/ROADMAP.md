@@ -4,9 +4,9 @@
 | --- | --- |
 | 1. Fundação | Em andamento. Abertura local, retentativas de sincronização, pedido de preservação de dados e privacidade em linguagem simples implementados. |
 | 2. Experiência | Editor com foco, salvamento automático, histórico e temas existentes. Fonte, tamanho, entrelinha, busca e substituição, exportações e coleções implementados. Comparação lado a lado e escolha de tela inicial implementadas. Destaque visual de alterações e operações em lote pendentes. |
-| 3. Laboratório de palavras | Rimas fonéticas offline já integradas ao editor. Área independente, busca escrita, assonâncias, filtro por sons de vogal, histórico e banco pessoal implementados. Filtros por tonicidade e frequência, pronúncias pessoais, métrica e demais ferramentas linguísticas pendentes. |
+| 3. Laboratório de palavras | Rimas fonéticas offline já integradas ao editor. Painel integrado ao editor, experimentação de rimas no verso, área independente, busca escrita, assonâncias, filtro por sons de vogal, histórico e banco pessoal implementados. Filtros por tonicidade e frequência, pronúncias pessoais, métrica e demais ferramentas linguísticas pendentes. |
 | 4. Palco | Repertórios, ensaio por verso e rolagem automática existentes. Cronômetro de slam implementado. Marcações e histórico de ensaios pendentes. |
-| 5. Voz | Gravação privada por poema, reprodução e download implementados. Forma de onda, edição e múltiplas tomadas pendentes. |
+| 5. Voz | Gravação e importação privadas por poema, reprodução, download e compartilhamento nos navegadores compatíveis implementados. Forma de onda, edição e múltiplas tomadas pendentes. |
 | 6. Estúdio | Peças e carrosséis com exportação existem. Estilo reutilizável implementado. Camadas, produção editorial e videopoesia pendentes. |
 | 7. Publicação | Publicação explícita do autor já existe. Perfis públicos para outros autores e ferramentas indexáveis pendentes. |
 | 8. Validação | Revisão para beta público pendente. |
