@@ -4,7 +4,7 @@
   "short_name": "Marginalia",
   "description": "Acervo pessoal, estúdio de escrita e palco para poesia.",
   "lang": "pt-BR",
-  "start_url": "./#criar",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#141414",

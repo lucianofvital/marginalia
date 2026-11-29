@@ -120,22 +120,47 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
     clearTimeout(timer);
     timer = setTimeout(save, 750);
   }
+  function versionPanel(label, title, content) {
+    const section = document.createElement('section');
+    const heading = document.createElement('h3');
+    const name = document.createElement('strong');
+    const body = document.createElement('p');
+    heading.textContent = label;
+    name.textContent = title || 'Sem título';
+    body.textContent = content;
+    section.append(heading, name, body);
+    return section;
+  }
   async function showHistory() {
     const entries = (await poems.versions(record.id)).sort((a, b) => b.savedAt.localeCompare(a.savedAt));
     history.replaceChildren();
     if (!entries.length) { history.textContent = 'As versões anteriores aparecem aqui depois da primeira edição.'; return; }
     for (const entry of entries.slice(0, 20)) {
-      const button = document.createElement('button');
-      button.className = 'secondary';
-      button.textContent = `${date(entry.savedAt)} · ${new Date(entry.savedAt).toLocaleTimeString('pt-BR')} · ${entry.title || 'Sem título'}`;
-      button.onclick = () => {
+      const comparison = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = `${date(entry.savedAt)} · ${new Date(entry.savedAt).toLocaleTimeString('pt-BR')} · ${entry.title || 'Sem título'}`;
+      const versions = document.createElement('div');
+      versions.className = 'conflict-versions';
+      const restore = document.createElement('button');
+      restore.type = 'button';
+      restore.className = 'secondary';
+      restore.textContent = 'Recuperar esta versão';
+      comparison.append(summary, versions, restore);
+      comparison.ontoggle = () => {
+        if (!comparison.open) { versions.replaceChildren(); return; }
+        versions.replaceChildren(
+          versionPanel('Versão anterior', entry.title, entry.content),
+          versionPanel('No editor agora', form.elements.title.value, form.elements.content.value)
+        );
+      };
+      restore.onclick = () => {
         if (!confirm('Recuperar o título e os versos desta versão?')) return;
         form.elements.title.value = entry.title;
         form.elements.content.value = entry.content;
         change();
         save();
       };
-      history.append(button);
+      history.append(comparison);
     }
   }
   const revisionForm = root.querySelector('#find-verses');

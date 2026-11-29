@@ -79,3 +79,5 @@ A revisão das regras SQL versionadas confirmou que a leitura e escrita de poema
 - O Palco ganhou um cronômetro com aviso de 30 segundos. A leitura permite gravar, reproduzir e baixar uma recitação de até 10 minutos. O áudio fica privado neste navegador e é baixado separadamente, no formato que o navegador gravou.
 - O Estúdio pode guardar um estilo para aplicar a outra peça. A foto e o logo continuam associados à peça.
 - Verificação em Chromium com janela de 390 px e microfone simulado. A busca por terminação, coleções, cronômetro, gravação, leitura do áudio salvo e configuração do Estúdio foram exercitados sem rede após a abertura inicial. Testes automatizados cobrem as rotas e o acesso offline aos novos módulos. Sem novas dependências ou migrações do banco.
+
+O histórico permite comparar o texto anterior com o atual antes de recuperar uma versão. O Perfil também permite abrir pelo Início ou pelo editor. É possível apagar a própria gravação no menu de recitação.

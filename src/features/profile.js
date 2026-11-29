@@ -23,13 +23,14 @@ export function profile(root, { preferences, changeSettings, notify, reload, ref
     <label>Tipografia dos versos<select id="pref-readingFont">${options({ serif: 'Literária', sans: 'Sem serifa' }, preferences.readingFont)}</select></label>
     <label>Tamanho dos versos<select id="pref-readingSize">${options({ regular: 'Padrão', large: 'Grande' }, preferences.readingSize)}</select></label>
     <label>Espaço entre versos<select id="pref-readingSpace">${options({ regular: 'Padrão', wide: 'Amplo' }, preferences.readingSpace)}</select></label>
+    <label>Abrir o aplicativo em<select id="pref-startPage">${options({ criar: 'Escrever', inicio: 'Início' }, preferences.startPage)}</select></label>
     <label>Movimento<select id="pref-motion">${options({ system: 'Padrão do sistema', subtle: 'Sutil', off: 'Desativado' }, preferences.motion)}</select></label>
     </div></details>`;
   bindImport(root, notify, queueCloud);
   bindCloud(root, refreshCloud, account);
   const $ = selector => root.querySelector(selector);
   $('#pref-theme').onchange = event => changeSettings({ theme: event.target.value });
-  for (const key of ['readingFont', 'readingSize', 'readingSpace']) {
+  for (const key of ['readingFont', 'readingSize', 'readingSpace', 'startPage']) {
     $('#pref-' + key).onchange = event => changeSettings({ [key]: event.target.value });
   }
   $('#pref-motion').onchange = event => changeSettings({ motion: event.target.value });

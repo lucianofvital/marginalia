@@ -174,7 +174,10 @@ async function start() {
   document.querySelector('#account-caption').hidden = Boolean(account);
   document.querySelector('#account-entry').href = account ? '#perfil' : '#entrar';
   document.querySelector('#connection').hidden = !account;
-  await reload();
+  preferences = await settings.get();
+  if (!location.hash && preferences.startPage === 'inicio') history.replaceState(null, '', '#inicio');
+  applySettings();
+  await render(true);
   queueCloud();
 }
 window.addEventListener('storage', event => {

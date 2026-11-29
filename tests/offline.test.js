@@ -63,7 +63,7 @@ test('servidor HTTP local entrega shell, manifesto e worker', async () => {
     const [page, manifest, worker] = await Promise.all(['/', '/manifest.webmanifest', '/sw.js'].map(path => fetch(base + path)));
     assert.equal(page.status, 200);
     assert.match(await page.text(), /src\/app\.js/);
-    assert.equal((await manifest.json()).start_url, './#criar');
+    assert.equal((await manifest.json()).start_url, './');
     assert.match(await worker.text(), /addEventListener\('install'/);
   } finally {
     server.kill();

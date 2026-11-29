@@ -8,6 +8,7 @@ export function bindVoice(root, poem) {
   const audio = panel.querySelector('audio');
   const status = panel.querySelector('[role=status]');
   const save = panel.querySelector('#voice-download');
+  const remove = panel.querySelector('#voice-delete');
   let recorder;
   let recording;
   let url;
@@ -19,16 +20,28 @@ export function bindVoice(root, poem) {
     recording = blob;
     url = URL.createObjectURL(blob);
     audio.src = url;
-    audio.hidden = save.hidden = false;
+    audio.hidden = save.hidden = remove.hidden = false;
   }
   recordings.get(poem.id).then(show).catch(() => {});
   if (!navigator.mediaDevices?.getUserMedia || !globalThis.MediaRecorder) {
     start.disabled = true;
     status.textContent = 'A gravação pelo microfone não está disponível neste navegador.';
   }
+  remove.onclick = async () => {
+    if (!confirm('Apagar a gravação privada deste navegador?')) return;
+    try {
+      await recordings.remove(poem.id);
+      audio.removeAttribute('src');
+      audio.load();
+      URL.revokeObjectURL(url);
+      url = recording = undefined;
+      audio.hidden = save.hidden = remove.hidden = true;
+      status.textContent = 'Gravação apagada.';
+    } catch { status.textContent = 'Não foi possível apagar a gravação.'; }
+  };
   start.onclick = async () => {
     if (recording && !confirm('Gravar de novo? A nova gravação substitui a anterior neste aparelho.')) return;
-    start.disabled = true;
+    start.disabled = remove.disabled = true;
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -53,7 +66,7 @@ export function bindVoice(root, poem) {
             status.textContent = 'Gravação privada salva neste aparelho.';
           } else status.textContent = 'Nenhum áudio foi gravado.';
         } catch { status.textContent = 'Não foi possível guardar o áudio. Baixe uma cópia antes de sair.'; }
-        finally { start.disabled = false; }
+        finally { start.disabled = remove.disabled = false; }
       };
       capture.start(1000);
       timer = setTimeout(() => { if (capture.state === 'recording') capture.stop(); }, 10 * 60 * 1000);
@@ -63,7 +76,7 @@ export function bindVoice(root, poem) {
     } catch {
       stream?.getTracks().forEach(track => track.stop());
       status.textContent = 'Não foi possível usar o microfone. Veja se o navegador tem permissão.';
-      start.disabled = false;
+      start.disabled = remove.disabled = false;
     }
   };
   stop.onclick = () => { if (recorder?.state === 'recording') recorder.stop(); };
