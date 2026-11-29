@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141414">
+<meta name="description" content="Marginalia, caderno digital de poesia.">
+<title>Marginalia — Caderno digital</title>
+<link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./src/style.css">
+<script defer src="./assets/vendor/gsap.min.js"></script>
+<script defer src="./assets/vendor/Flip.min.js"></script>
+<script type="module" src="./src/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<div id="shell">
+<aside class="sidebar" aria-label="Marginalia">
+<a class="brand" href="#inicio"><span class="brand-mark">M</span><span>Marginalia<span class="brand-dot">.</span><small>CADERNO DIGITAL</small></span></a>
+<nav id="nav" aria-label="Navegação principal"></nav>
+<div class="sidebar-foot"><button id="theme" type="button"></button><a class="identity" href="#perfil"><span class="avatar">CP</span><span><strong>Chico Preto</strong><small>ESPAÇO PESSOAL</small></span></a></div>
+</aside>
+<div class="workspace">
+<header class="topbar"><a href="#inicio" class="mobile-brand">Marginalia<span>.</span></a><span id="location"></span><span class="local"><i></i><span id="connection">ARMAZENAMENTO LOCAL</span></span></header>
+<main id="main" tabindex="-1"></main>
+</div>
+</div>
+<div id="notice" role="status" aria-live="polite"></div>
+</body>
+</html>

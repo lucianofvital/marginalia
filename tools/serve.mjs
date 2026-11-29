@@ -1,0 +1,7 @@
+import { spawn } from 'node:child_process';
+
+const args = process.argv.slice(2);
+const option = (name, fallback) => args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
+const server = spawn('python3', ['-m', 'http.server', '--bind', option('--host', '127.0.0.1'), option('--port', '8000')], { stdio: 'inherit' });
+server.on('exit', code => { process.exitCode = code ?? 1; });
+server.on('error', error => { console.error(error.message); process.exitCode = 1; });

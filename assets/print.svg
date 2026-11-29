@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 390" fill="none">
+<defs><pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r=".75" fill="#141414"/></pattern><clipPath id="cut"><path d="M85 33 375 11 444 290 191 365 46 234Z"/></clipPath></defs>
+<g clip-path="url(#cut)">
+<circle cx="257" cy="180" r="153" stroke="#141414" stroke-opacity=".55"/>
+<circle cx="257" cy="180" r="134" stroke="#141414" stroke-opacity=".55"/>
+<circle cx="257" cy="180" r="114" fill="url(#dots)"/>
+<g transform="rotate(-14 255 190)">
+<path d="M115 305V77h29l112 121L368 77h29v228h-66V193l-75 83-75-83v112z" fill="#141414"/>
+<path d="M115 316V88h29l112 121L368 88h29v228h-66V204l-75 83-75-83v112z" stroke="#f2ede3" stroke-opacity=".58"/>
+</g>
+<path d="M49 242 434 102M65 266 453 126M38 221l399-143" stroke="#141414" stroke-opacity=".45"/>
+</g>
+<path d="M59 90h19m-9-9v18m334 220h19m-9-9v18" stroke="#141414"/>
+</svg>
