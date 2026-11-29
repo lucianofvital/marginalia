@@ -230,3 +230,9 @@ summary{cursor:pointer;padding:.65rem 0}
 .studio-selection{justify-self:start;min-height:34px;padding:0;color:var(--accent)}
 .art-preview canvas{width:100%;max-width:540px}
 @media(max-width:480px){.studio-controls select{padding-inline:.35rem}.studio-start>div{grid-template-columns:minmax(0,1fr) auto}}
+.guest-notice{display:flex;flex-wrap:wrap;gap:.3rem 1rem;align-items:center;justify-content:space-between;padding:.5rem clamp(.75rem,3vw,2rem);border-bottom:1px solid var(--line);font-size:.82rem;color:var(--muted)}
+.guest-notice a{color:var(--accent);font-weight:700}
+.login-form{max-width:26rem}
+.login-links{margin-top:.75rem}
+#login-status:empty,#cloud-status:empty,#cloud-conflicts:empty{display:none}
+.profile-tools summary{font-weight:700}

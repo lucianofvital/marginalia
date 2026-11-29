@@ -44,7 +44,18 @@ test('criação, edição, releitura, busca, favoritos, lixeira e palco pelas ro
   };
   try {
     await import('../src/app.js');
-    await wait(() => $('.feature'));
+    await wait(() => $('#quick'));
+    assert.equal($('.feature'), null);
+    assert.equal($('#guest-notice').hidden, false);
+    await open('#entrar', '#login-status');
+    assert.ok(document.querySelector('input[type="password"]'));
+    await open('#criar', '#poem-content');
+    input('#poem-title', 'Um título sem texto');
+    input('#poem-content', '   ');
+    $('#writing').requestSubmit();
+    await open('#acervo', '#query');
+    assert.equal(document.querySelectorAll('#results .poem-card').length, 0);
+    await open('#inicio', '#quick');
     input('#quick-content', 'Escrevo sobre memória.');
     $('#quick').requestSubmit();
     await wait(() => $('#poem-content'));

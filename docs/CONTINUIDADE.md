@@ -45,3 +45,9 @@ O Acervo ficou com busca e um seletor de visualização. Favoritos, classificaç
 4. Avaliar ações de resolução após a comparação de divergências, com confirmação e proteção contra alterações simultâneas.
 
 A conversa pode ser retomada com **Continue a partir de docs/CONTINUIDADE.md no repositório lucianofvital/marginalia**.
+
+## Contas e caderno de visitante
+
+O visitante começa sem conteúdo demonstrativo e salva no dispositivo. A rota Entrar permite acessar uma conta ou criar uma nova. Cada conta tem seu próprio banco local e sincroniza poemas automaticamente. Rascunhos em edição, repertórios, preferências e peças continuam vinculados ao caderno deste dispositivo. A configuração de publicação pública segue separada no Supabase.
+
+Um caderno antigo já associado ao Supabase migra para a conta correspondente. Textos locais sem associação continuam no caderno de visitante, com opção de cópia após entrar. Criar ou abandonar uma nota sem versos não gera um registro.

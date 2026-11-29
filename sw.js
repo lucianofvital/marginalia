@@ -4,6 +4,8 @@ const essentials = [
   "./src/public-author.js",
   "./src/features/publication.js",
   "./src/cloud.js",
+  "./src/account.js",
+  "./src/features/login.js",
   "./src/cloud-automation.js",
   "./src/cloud-config.js",
   "./src/features/cloud-settings.js",
@@ -45,7 +47,7 @@ const essentials = [
 
 const base = new URL(self.registration.scope);
 const prefix = `marginalia:${base.pathname}:`;
-const cacheName = prefix + 'v8';
+const cacheName = prefix + 'v9';
 const shell = new URL('index.html', base).href;
 const urls = new Set(essentials.map(path => new URL(path, base).href));
 

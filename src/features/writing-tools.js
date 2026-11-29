@@ -1,4 +1,4 @@
-import { newPoem, normalize } from '../data.js';
+import { newPoem, normalize, notebookKey } from '../data.js';
 import { esc, title } from '../ui.js';
 
 const rhymeGroups = [
@@ -33,7 +33,7 @@ export function bindWritingTools(root, { record, records, mutate, notify, form, 
   const blocks = root.querySelector('#capture-blocks');
   const input = root.querySelector('#fragment-input');
   const captured = records.filter(item => !item.deletedAt && !item.demo && item.status === 'fragment' && item.id !== record.id);
-  const orderKey = 'marginalia-fragments-order';
+  const orderKey = notebookKey('marginalia-fragments-order');
   let order;
   try { order = JSON.parse(localStorage.getItem(orderKey) || '[]'); } catch { order = []; }
   if (Array.isArray(order)) {

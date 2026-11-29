@@ -1,4 +1,4 @@
-import { cloudState, newPoem, poems, statuses } from './data.js';
+import { cloudState, newPoem, poems, statuses, notebookUserId } from './data.js';
 
 const encoder = new TextEncoder();
 let sdk;
@@ -63,6 +63,7 @@ export async function syncPoems(client, url, repository = poems, state = cloudSt
   const { data: auth, error: authError } = await client.auth.getUser();
   if (authError || !auth?.user) throw new Error('Entre na sua conta do Supabase para sincronizar.');
   const owner = auth.user.id;
+  if (notebookUserId() && notebookUserId() !== owner) throw new Error('A sessão mudou. Reabra o caderno antes de sincronizar.');
   const identity = url + '/' + owner;
   const remote = new Map();
   const pageSize = 200;

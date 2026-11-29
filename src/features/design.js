@@ -1,3 +1,4 @@
+import { notebookKey } from '../data.js';
 import { empty, esc, header, title } from '../ui.js';
 
 const formats = { square: [1080, 1080], portrait: [1080, 1350], story: [1080, 1920] };
@@ -45,15 +46,14 @@ export function paginateStanzas(text, maxLines, wrapLines) {
 }
 
 const formatNames = { square: 'Post quadrado', portrait: 'Post vertical', story: 'Story' };
-const piecesKey = 'marginalia-studio-pieces';
 function readPieces() {
   try {
-    const value = JSON.parse(localStorage.getItem(piecesKey) || '[]');
+    const value = JSON.parse(localStorage.getItem(notebookKey('marginalia-studio-pieces')) || '[]');
     return Array.isArray(value) ? value : [];
   } catch { return []; }
 }
 function writePieces(pieces) {
-  localStorage.setItem(piecesKey, JSON.stringify(pieces));
+  localStorage.setItem(notebookKey('marginalia-studio-pieces'), JSON.stringify(pieces));
 }
 
 export function design(root, { poem, id, records, notify }) {
@@ -97,7 +97,7 @@ export function design(root, { poem, id, records, notify }) {
       <label>Cores<select name="contrast"><option value="original">Da composição</option><option value="dark">Alto contraste escuro</option><option value="light">Alto contraste claro</option></select></label>
       <label>Tamanho do verso<input name="size" type="range" min="32" max="100" value="58"></label>
       <label>Margem<input name="margin" type="range" min="52" max="160" value="90"></label>
-      <label>Assinatura<input name="signature" value="Chico Preto" maxlength="80"></label></details>
+      <label>Assinatura<input name="signature" placeholder="Seu nome" maxlength="80"></label></details>
       </form><section class="art-preview" aria-label="Prévia da peça">
       <canvas id="art-canvas" aria-label="Composição do poema ${title(poem)}"></canvas>
       <div class="actions"><button class="secondary" id="art-prev">Anterior</button><span id="art-pages" role="status"></span><button class="secondary" id="art-next">Próxima</button></div>

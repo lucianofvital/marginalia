@@ -10,37 +10,116 @@ export function newPoem(fields = {}) {
     appearance: { theme: 'default', motionPreset: 'impact' }, ...fields
   };
 }
-const examples = [
-  ['O chão também fala', 'A rua guarda o que a gente esquece,\ne devolve tudo em forma de voz.\n\nDebaixo dos passos,\na cidade escreve sem papel.', 'Rua', 'finished', true],
-  ['Entre o concreto', 'No vão do concreto\numa raiz ensaia sua saída.', 'Cidade', 'fragment', false],
-  ['Antes que a chuva', 'Deixei a janela aberta\npara o barulho da água\nterminar o verso.', 'Memória', 'draft', false],
-  ['Mapa de mãos', 'Reconheço minha casa\nnas mãos de quem me chama.', 'Memória', 'finished', true],
-  ['A margem da noite', 'O último ônibus deixa\nseu silêncio na calçada.', 'Rua', 'fragment', false]
-];
-const db = new Promise((resolve, reject) => {
-  const request = indexedDB.open('marginalia', 1);
-  request.onupgradeneeded = () => {
-    const database = request.result;
-    const poems = database.createObjectStore('poems', { keyPath: 'id' });
-    database.createObjectStore('settings');
-    database.createObjectStore('versions', { keyPath: 'id' }).createIndex('poemId', 'poemId');
-    database.createObjectStore('setlists', { keyPath: 'id' });
-    examples.forEach(([title, content, category, status, favorite], i) => {
-      const date = new Date(Date.now() - (i + 1) * 86400000).toISOString();
-      poems.put(newPoem({ title, content, category, status, favorite, tags: [category.toLowerCase()], demo: true, createdAt: date, updatedAt: date }));
-    });
-  };
-  request.onsuccess = () => {
-    request.result.onversionchange = () => request.result.close();
-    resolve(request.result);
-  };
-  request.onerror = () => reject(request.error);
-  request.onblocked = () => reject(new Error('Feche outras abas do Marginalia para liberar o armazenamento.'));
-});
-async function transact(names, mode, action) {
-  const database = await db;
+const databases = new Map();
+const recordStores = ['poems', 'versions', 'setlists'];
+let notebook = 'marginalia';
+let scope = 'visitante';
+let userId;
+
+function database(name) {
+  if (!databases.has(name)) databases.set(name, new Promise((resolve, reject) => {
+    const request = indexedDB.open(name, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      for (const table of recordStores) {
+        const store = db.createObjectStore(table, { keyPath: 'id' });
+        if (table === 'versions') store.createIndex('poemId', 'poemId');
+      }
+      db.createObjectStore('settings');
+    };
+    request.onsuccess = () => {
+      request.result.onversionchange = () => { request.result.close(); databases.delete(name); };
+      resolve(request.result);
+    };
+    request.onerror = () => { databases.delete(name); reject(request.error); };
+    request.onblocked = () => reject(new Error('Feche outras abas do Marginalia para liberar o armazenamento.'));
+  }));
+  return databases.get(name);
+}
+
+export function notebookKey(key) { return 'marginalia/' + scope + '/' + key; }
+export function notebookUserId() { return userId; }
+
+async function savedSetting(name, key) {
+  const db = await database(name);
   return new Promise((resolve, reject) => {
-    const transaction = database.transaction(names, mode);
+    const tx = db.transaction('settings');
+    const request = tx.objectStore('settings').get(key);
+    tx.oncomplete = () => resolve(request.result);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+async function snapshot(name) {
+  const db = await database(name);
+  const tables = [...recordStores, 'settings'];
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(tables);
+    const requests = Object.fromEntries(recordStores.map(table => [table, tx.objectStore(table).getAll()]));
+    const source = tx.objectStore('settings');
+    const keys = source.getAllKeys();
+    const values = source.getAll();
+    tx.oncomplete = () => resolve({
+      ...Object.fromEntries(recordStores.map(table => [table, requests[table].result])),
+      settings: new Map(keys.result.map((key, index) => [key, values.result[index]]))
+    });
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+export async function useNotebook(user, projectUrl) {
+  userId = user?.id;
+  scope = userId ? 'conta-' + userId : 'visitante';
+  notebook = 'marginalia-' + scope;
+  const owner = await savedSetting('marginalia', 'cloud-owner');
+  const eligible = owner ? Boolean(userId && owner === projectUrl + '/' + userId) : !userId;
+  if (!eligible) return;
+  if (!await savedSetting(notebook, 'legacy-migrated')) {
+    const legacy = await snapshot('marginalia');
+    await transact([...recordStores, 'settings'], 'readwrite', store => {
+      const settings = store('settings');
+      const check = settings.get('legacy-migrated');
+      check.onsuccess = () => {
+        if (check.result) return;
+        const poems = legacy.poems.filter(item => !item.demo && (item.content.trim() || item.title.trim()));
+        const keep = new Set(poems.map(item => item.id));
+        const records = { poems, versions: legacy.versions.filter(item => keep.has(item.poemId)), setlists: legacy.setlists };
+        for (const name of recordStores) {
+          for (const item of records[name]) {
+            const table = store(name);
+            const found = table.get(item.id);
+            found.onsuccess = () => { if (!found.result) table.add(item); };
+          }
+        }
+        for (const [key, value] of legacy.settings) {
+          if (key === 'preferences' || (userId && (key === 'cloud-owner' || String(key).startsWith('cloud-poem/')))) settings.put(value, key);
+        }
+        settings.put(true, 'legacy-migrated');
+      };
+    });
+  }
+  try {
+    for (const key of Object.keys(localStorage).filter(key => key.startsWith('marginalia-'))) {
+      if (!/^(marginalia-editor(?:\/|$)|marginalia-last-edit$|marginalia-fragments-order$|marginalia-studio-pieces$)/.test(key)) continue;
+      if (localStorage.getItem(notebookKey(key)) === null) localStorage.setItem(notebookKey(key), localStorage.getItem(key));
+      localStorage.removeItem(key);
+    }
+  } catch { /* Legacy keys remain available for recovery. */ }
+}
+
+export async function guestPoems() {
+  const guest = await snapshot('marginalia-visitante');
+  const records = new Map(guest.poems.map(item => [item.id, item]));
+  if (!guest.settings.get('legacy-migrated') && !await savedSetting('marginalia', 'cloud-owner')) {
+    const legacy = await snapshot('marginalia');
+    for (const item of legacy.poems) if (!records.has(item.id)) records.set(item.id, item);
+  }
+  return [...records.values()].filter(item => !item.demo && !item.deletedAt && item.content.trim());
+}
+async function transact(names, mode, action) {
+  const connection = await database(notebook);
+  return new Promise((resolve, reject) => {
+    const transaction = connection.transaction(names, mode);
     const store = name => transaction.objectStore(name);
     const request = action(store);
     transaction.oncomplete = () => resolve(request?.result);
@@ -50,9 +129,9 @@ async function transact(names, mode, action) {
 export const poems = {
   all: () => transact(['poems'], 'readonly', store => store('poems').getAll()),
   async save(poem, fields = poem, snapshot = false) {
-    const database = await db;
+    const connection = await database(notebook);
     return new Promise((resolve, reject) => {
-      const transaction = database.transaction(['poems', 'versions'], 'readwrite');
+      const transaction = connection.transaction(['poems', 'versions'], 'readwrite');
       const table = transaction.objectStore('poems');
       let saved;
       const request = table.get(poem.id);
@@ -126,6 +205,7 @@ export const settings = {
 export function searchPoems(records, { query = '', category = '', status = '', sort = 'updatedAt', trash = false, favorite = false } = {}) {
   const terms = normalize(query.trim()).split(/\s+/);
   return records.filter(poem => {
+    if (!poem.title.trim() && !poem.content.trim()) return false;
     if (Boolean(poem.deletedAt) !== trash || category && poem.category !== category || status && poem.status !== status || favorite && !poem.favorite) return false;
     const haystack = normalize([poem.title, poem.content, poem.category, ...poem.tags].join(' '));
     return terms.every(term => haystack.includes(term));
@@ -136,9 +216,9 @@ export function searchPoems(records, { query = '', category = '', status = '', s
 export const backup = {
   async export() {
     const tables = ['poems', 'versions', 'setlists', 'settings'];
-    const database = await db;
+    const connection = await database(notebook);
     return new Promise((resolve, reject) => {
-      const tx = database.transaction(tables);
+      const tx = connection.transaction(tables);
       const requests = Object.fromEntries(tables.map(name => [name, name === 'settings' ? tx.objectStore(name).get('preferences') : tx.objectStore(name).getAll()]));
       tx.oncomplete = () => resolve({ format: 'marginalia', version: 1, exportedAt: iso(), ...Object.fromEntries(tables.map(name => [name, requests[name].result ?? settingsDefault])) });
       tx.onabort = () => reject(tx.error);

@@ -1,5 +1,5 @@
 import { bindPublication } from './publication.js';
-import { newPoem, searchPoems } from '../data.js';
+import { newPoem, notebookKey, searchPoems } from '../data.js';
 import { badge, card, date, demo, empty, esc, header, icon, options, title } from '../ui.js';
 const filters = { query: '', group: '' };
 export function home(root, { records }) {
@@ -10,12 +10,12 @@ export function home(root, { records }) {
   const fragments = active.filter(poem => poem.status === 'fragment');
   const drafts = active.filter(poem => !poem.archiveLocked && ['draft', 'developing'].includes(poem.status));
   let lastEdit;
-  try { lastEdit = localStorage.getItem('marginalia-last-edit'); } catch {}
+  try { lastEdit = localStorage.getItem(notebookKey('marginalia-last-edit')); } catch {}
   const draft = drafts.find(poem => !poem.demo && poem.id === lastEdit) || drafts.find(poem => !poem.demo) || drafts[0];
   const favorites = active.filter(poem => poem.favorite);
   root.innerHTML = `
-    <section class="welcome">${header('CADERNO DE CHICO PRETO', 'A palavra<br>vive aqui<span>.</span>')}
-    <p>${greeting}, Chico. O que te atravessa hoje?</p></section>
+    <section class="welcome">${header('CADERNO DE POESIA', 'A palavra<br>vive aqui<span>.</span>')}
+    <p>${greeting}. O que te atravessa hoje?</p></section>
     <form class="search home-search" id="home-search">
       <label for="home-query">${icon('search')}<span class="sr">Buscar no acervo</span></label>
       <input id="home-query" type="search" placeholder="Busque um título, verso ou sentimento" required>
@@ -50,11 +50,11 @@ export function home(root, { records }) {
     location.hash = 'acervo';
   };
   const input = root.querySelector('#quick-content');
-  input.value = sessionStorage.getItem('marginalia-quick') || '';
-  input.oninput = () => sessionStorage.setItem('marginalia-quick', input.value);
+  input.value = sessionStorage.getItem(notebookKey('marginalia-quick')) || '';
+  input.oninput = () => sessionStorage.setItem(notebookKey('marginalia-quick'), input.value);
   root.querySelector('#quick').onsubmit = event => {
     event.preventDefault();
-    if (input.value) sessionStorage.setItem('marginalia-quick', input.value);
+    if (input.value) sessionStorage.setItem(notebookKey('marginalia-quick'), input.value);
     location.hash = 'criar';
   };
 }

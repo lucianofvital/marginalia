@@ -1,18 +1,18 @@
 import { bindWritingTools } from './writing-tools.js';
-import { newPoem, poems, statuses } from '../data.js';
+import { newPoem, notebookKey, poems, statuses } from '../data.js';
 import { date, empty, esc, header, options } from '../ui.js';
-const draftKey = 'marginalia-editor';
 export function editor(root, { id, poem, records, mutate, notify }) {
   if (id && (!poem || poem.deletedAt)) { root.innerHTML = empty('Poema indisponível.'); return; }
   if (poem?.archiveLocked || poem?.status === 'finished') {
     root.innerHTML = `<p class="empty">Este poema está no Arquivo autoral. <a href="#ler/${encodeURIComponent(poem.id)}">Abra o original para criar uma nova versão.</a></p>`;
     return;
   }
+  const draftKey = notebookKey('marginalia-editor');
   let key = id ? `${draftKey}/${id}` : draftKey;
   const recovered = JSON.parse(localStorage.getItem(key) || 'null');
-  let record = poem || newPoem({ content: sessionStorage.getItem('marginalia-quick') || '' });
+  let record = poem || newPoem({ content: sessionStorage.getItem(notebookKey('marginalia-quick')) || '' });
   if (recovered && (!poem || recovered.id === poem.id)) record = { ...record, ...recovered };
-  if (!id) sessionStorage.removeItem('marginalia-quick');
+  if (!id) sessionStorage.removeItem(notebookKey('marginalia-quick'));
   root.innerHTML = `${header('ESTÚDIO DE ESCRITA', 'Criar<span>.</span>', '<button class="secondary" id="focus-mode" aria-pressed="false">Modo foco</button>')}
     <form class="editor" id="writing">
       <div class="editor-fields"><label for="poem-title" class="sr">Título do poema</label><input id="poem-title" name="title" class="poem-title" placeholder="Título do poema" autocomplete="off">
@@ -57,8 +57,10 @@ export function editor(root, { id, poem, records, mutate, notify }) {
     clearTimeout(timer);
     if (record.archiveLocked || !dirty && !force) return pending;
     const current = fields();
-    if (!persisted && !current.title.trim() && !current.content.trim()) {
-      if (force) notify('Escreva um título ou verso para salvar.');
+    if (!current.content.trim()) {
+      if (force) notify('Escreva um verso para salvar.');
+      try { localStorage.removeItem(key); } catch {}
+      saveState.textContent = persisted ? 'Última versão mantida' : 'Escreva um verso para salvar';
       return pending;
     }
     if (finish) Object.assign(current, { status: 'finished', archiveLocked: true });
@@ -68,7 +70,7 @@ export function editor(root, { id, poem, records, mutate, notify }) {
       const saved = await mutate(record, { ...current, excerpt: current.content.slice(0, 180), ...(record.demo ? { demo: false } : {}) }, force ? 'Poema salvo.' : '', true);
       if (!saved) { saveState.textContent = 'Falha ao salvar'; return; }
       record = saved;
-      try { localStorage.setItem('marginalia-last-edit', saved.id); } catch {}
+      try { localStorage.setItem(notebookKey('marginalia-last-edit'), saved.id); } catch {}
       if (finish) { dirty = false; localStorage.removeItem(key); location.hash = 'ler/' + saved.id; return; }
       persisted = true;
       if (!id && key === draftKey && form.isConnected && location.hash === '#criar') {

@@ -1,5 +1,8 @@
+import { cloudConfig } from './cloud-config.js';
+import { currentAccount, cachedAccount, sessionKey, reloadNotebook } from './account.js';
+import { login } from './features/login.js';
 import { cloudEnabled, scheduleCloud } from './cloud-automation.js';
-import { poems, settings, settingsDefault } from './data.js';
+import { poems, settings, settingsDefault, useNotebook, notebookUserId } from './data.js';
 import { home, archive, reader } from './features/library.js';
 import { editor } from './features/editor.js';
 import { stage } from './features/stage.js';
@@ -12,7 +15,9 @@ import { empty, icon } from './ui.js';
 const root = document.querySelector('#main');
 const nav = document.querySelector('#nav');
 const theme = document.querySelector('#theme');
-const screens = { inicio: home, acervo: archive, criar: editor, ler: reader, palco: stage, perfil: profile, expressao: expression, design: null, ensaio: (root, context) => stage(root, { ...context, rehearsal: true }) };
+let account;
+let notebookReady = false;
+const screens = { entrar: login, inicio: home, acervo: archive, criar: editor, ler: reader, palco: stage, perfil: profile, expressao: expression, design: null, ensaio: (root, context) => stage(root, { ...context, rehearsal: true }) };
 const positions = new Map();
 let preferences = settingsDefault;
 let clean;
@@ -62,6 +67,7 @@ function changeSettings(fields) {
   if (control) control.value = preferences.theme;
 }
 function render(keepScroll = false) {
+  if (!notebookReady) return Promise.resolve();
   const number = ++generation;
   renderQueue = renderQueue.catch(() => {}).then(async () => {
     if (number !== generation) return;
@@ -81,11 +87,11 @@ function render(keepScroll = false) {
     if (number !== generation) return;
     visibleRecords = records;
     const poem = records.find(item => item.id === id);
-    clean = screen(root, { records, poem, id, preferences, changeSettings, notify, mutate, reload, refreshCloud, queueCloud, ...movement });
+    clean = screen(root, { records, poem, id, preferences, changeSettings, notify, mutate, reload, refreshCloud, queueCloud, account, ...movement });
     displayed = view;
-    const section = ['ler', 'expressao', 'palco', 'ensaio'].includes(page) ? 'acervo' : page;
+    const section = page === 'entrar' ? 'perfil' : ['ler', 'expressao', 'palco', 'ensaio'].includes(page) ? 'acervo' : page;
     const sectionName = destinations.find(([key]) => key === section)[1];
-    document.querySelector('#location').textContent = sectionName;
+    document.querySelector('#location').textContent = page === 'entrar' ? 'Conta' : sectionName;
     document.title = `${sectionName} — Marginalia`;
     if (nav.dataset.section !== section) nav.innerHTML = destinations.map(([key, name, symbol]) => `<a class="nav-link" href="#${key}" ${section === key ? 'aria-current="page"' : ''}>${icon(symbol)}<span>${name}</span></a>`).join('');
     nav.dataset.section = section;
@@ -142,7 +148,23 @@ root.addEventListener('click', async event => {
   finally { button.disabled = false; }
 });
 connection();
-reload().catch(() => render()).then(queueCloud);
+async function start() {
+  account = await currentAccount();
+  await useNotebook(account, cloudConfig.url);
+  notebookReady = true;
+  const notice = document.querySelector('#guest-notice');
+  notice.hidden = Boolean(account);
+  const identity = document.querySelector('.identity');
+  identity.querySelector('strong').textContent = account ? 'Minha conta' : 'Visitante';
+  identity.querySelector('.avatar').textContent = account ? (account.email?.[0] || 'C').toUpperCase() : 'V';
+  identity.href = account ? '#perfil' : '#entrar';
+  await reload();
+  queueCloud();
+}
+window.addEventListener('storage', event => {
+  if (sessionKey && event.key === sessionKey && (cachedAccount()?.id || undefined) !== notebookUserId()) reloadNotebook();
+});
+start().catch(() => { root.innerHTML = empty('Não foi possível abrir seu caderno neste navegador.'); });
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Marginalia: cache offline indisponível.', error));
 }

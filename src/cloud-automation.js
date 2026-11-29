@@ -1,19 +1,10 @@
+import { notebookUserId } from './data.js';
 import { cloudClient, syncPoems } from './cloud.js';
 import { cloudConfig } from './cloud-config.js';
 
-const preference = 'marginalia-cloud-auto';
 let timer;
 let current;
-export function cloudEnabled() {
-  try { return localStorage.getItem(preference); } catch { return null; }
-}
-export function enableCloud(userId) {
-  localStorage.setItem(preference, userId);
-}
-export function disableCloud() {
-  localStorage.removeItem(preference);
-  clearTimeout(timer);
-}
+export const cloudEnabled = notebookUserId;
 export function runCloudSync(client, options) {
   if (!current) {
     const operation = () => syncPoems(client, cloudConfig.url, undefined, undefined, options);
