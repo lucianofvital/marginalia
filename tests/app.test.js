@@ -47,6 +47,8 @@ test('criação, edição, releitura, busca, favoritos, lixeira e palco pelas ro
     await wait(() => $('#poem-content'));
     assert.equal($('#poem-content').value, '');
     assert.equal($('.feature'), null);
+    assert.equal($('.topbar #install-open'), null);
+    assert.equal($('#install-invite').hidden, true);
     assert.equal($('#privacy-note').hidden, false);
     $('#privacy-ok').click();
     assert.equal($('#privacy-note').hidden, true);
@@ -77,6 +79,11 @@ test('criação, edição, releitura, busca, favoritos, lixeira e palco pelas ro
     input('[name="tags"]', 'rua, memória, rua');
     await wait(() => location.hash.startsWith('#criar/') && !$('#read-link').hidden);
     const poemId = location.hash.split('/')[1];
+    assert.equal($('.install-slot #install-invite').hidden, false);
+    $('#install-dismiss').focus();
+    $('#install-dismiss').click();
+    assert.equal($('#install-invite').hidden, true);
+    assert.equal(document.activeElement.id, 'poem-content');
     await open('#inicio', '#quick');
     assert.match($('.home-resume').textContent, /Um poema de teste/);
     assert.equal($('.home-resume .primary').getAttribute('href'), '#criar/' + poemId);
@@ -92,6 +99,7 @@ test('criação, edição, releitura, busca, favoritos, lixeira e palco pelas ro
     input('#poem-content', edited);
     $('#writing').requestSubmit();
     await wait(() => $('#save-state').textContent === 'Salvo neste dispositivo');
+    assert.equal($('.install-slot #install-invite'), null);
     await open('#acervo', '#query');
     input('#query', 'VERSO UNICO');
     assert.equal(document.querySelectorAll('#results .poem-card').length, 1);
@@ -157,6 +165,11 @@ test('criação, edição, releitura, busca, favoritos, lixeira e palco pelas ro
     await open('#design', '#studio-source');
     assert.ok([...$('#studio-source').options].some(option => option.value === poemId));
     assert.match($('#main').textContent, /Minhas peças/);
+    await open('#criar', '#poem-content');
+    assert.equal($('.install-slot #install-invite'), null);
+    input('#poem-content', 'Outro verso de teste.');
+    $('#writing').requestSubmit();
+    await wait(() => $('.install-slot #install-invite:not([hidden])'));
     assert.deepEqual(errors, []);
   } finally {
     dom.window.close();

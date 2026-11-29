@@ -1,7 +1,7 @@
 import { bindWritingTools } from './writing-tools.js';
 import { newPoem, notebookKey, poems, statuses } from '../data.js';
-import { date, empty, esc, header, options } from '../ui.js';
-export function editor(root, { id, poem, records, mutate, notify }) {
+import { date, empty, esc, options } from '../ui.js';
+export function editor(root, { id, poem, records, mutate, notify, inviteInstall }) {
   if (id && (!poem || poem.deletedAt)) { root.innerHTML = empty('Poema indisponível.'); return; }
   if (poem?.archiveLocked || poem?.status === 'finished') {
     root.innerHTML = `<p class="empty">Este poema está no Arquivo autoral. <a href="#ler/${encodeURIComponent(poem.id)}">Abra o original para criar uma nova versão.</a></p>`;
@@ -13,24 +13,28 @@ export function editor(root, { id, poem, records, mutate, notify }) {
   let record = poem || newPoem({ content: sessionStorage.getItem(notebookKey('marginalia-quick')) || '' });
   if (recovered && (!poem || recovered.id === poem.id)) record = { ...record, ...recovered };
   if (!id) sessionStorage.removeItem(notebookKey('marginalia-quick'));
-  root.innerHTML = `${header('CADERNO', 'Escrever<span>.</span>', '<button class="secondary" id="focus-mode" aria-pressed="false">Modo foco</button>')}
+  root.innerHTML = `<section class="writing-desk" aria-labelledby="writing-title">
+    <header class="page-heading writing-heading"><h1 id="writing-title">Escrever<span>.</span></h1><button class="secondary" id="focus-mode" type="button" aria-pressed="false">Modo foco</button></header>
     <form class="editor" id="writing">
       <div class="editor-fields"><label for="poem-title" class="sr">Título do poema</label><input id="poem-title" name="title" class="poem-title" placeholder="Título do poema" autocomplete="off">
-      <label for="poem-content" class="sr">Versos</label><textarea name="content" id="poem-content" placeholder="Comece por onde a palavra pede." spellcheck="false" autocorrect="off" autocapitalize="off"></textarea></div>
+      <label for="poem-content" class="sr">Versos</label><textarea name="content" id="poem-content" placeholder="Escreva seu primeiro verso…" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea></div>
+      <div class="editor-bar"><div><span id="counts"></span><span id="save-state" aria-live="polite"></span></div><div class="actions"><a id="read-link" class="text-button" hidden>Ler poema</a><button class="primary" type="submit">Salvar</button></div></div>
       <details class="editor-options"><summary>Detalhes do poema</summary><div class="editor-details">
       <label>Estado<select name="status">${options(Object.fromEntries(Object.entries(statuses).filter(([key]) => key !== 'finished')), record.status)}</select></label>
       <label>Categoria<input name="category" value="${esc(record.category)}" autocomplete="off"></label>
       <label>Sentimentos e tags, separados por vírgula<input name="tags" placeholder="saudade, raiva, pertencimento" value="${esc(record.tags.join(', '))}" autocomplete="off"></label>
-      </div></details>
-      <div class="editor-bar"><div><span id="counts"></span><span id="save-state" aria-live="polite"></span></div><div class="actions"><a id="read-link" class="secondary" hidden>Ler poema</a><button class="primary" type="submit">Salvar</button><button class="secondary" type="button" id="finalize">Finalizar poema</button></div></div>
+      </div><button class="secondary" type="button" id="finalize">Finalizar poema</button></details>
     </form>
+    <div class="install-slot"></div>
+    <details class="writing-tools"><summary>Ferramentas de escrita</summary>
     <details class="settings-block" id="capture-tools"><summary>Escrever em blocos</summary>
     <div id="capture-blocks" class="capture-blocks"></div>
     <form id="capture-fragment" class="repertoire-form"><label>Verso ou ideia<textarea id="fragment-input" rows="3" required placeholder="Guarde um trecho para usar depois"></textarea></label><button class="primary">Guardar fragmento</button></form></details>
     <details class="settings-block"><summary>Banco de fragmentos</summary><div id="fragment-bank"></div></details>
     <details class="settings-block"><summary>Juntar ideias de rascunhos</summary><p class="muted">Selecione um trecho ou insira o texto todo.</p><div id="draft-bank"></div></details>
     <details class="settings-block" id="rhyme-panel"><summary>Laboratório de rimas</summary><form id="rhyme-form" class="repertoire-form"><label>Palavra<input name="word" required></label><button class="secondary">Buscar rimas</button></form><div id="rhyme-output" aria-live="polite"></div></details>
-    <details id="versions"><summary>Histórico de versões</summary><div id="history"></div></details>`;
+    <details id="versions"><summary>Histórico de versões</summary><div id="history"></div></details>
+    </details></section>`;
   const form = root.querySelector('form');
   form.elements.title.value = record.title;
   form.elements.content.value = record.content;
@@ -57,7 +61,7 @@ export function editor(root, { id, poem, records, mutate, notify }) {
     root.querySelector('#counts').textContent = `${value.trim() ? value.trim().split(/\s+/).length : 0} palavras · ${value ? value.split('\n').length : 0} versos`;
     readLink.href = `#ler/${record.id}`;
     readLink.hidden = !persisted;
-    saveState.textContent = dirty ? 'Alterações pendentes' : persisted ? 'Salvo neste dispositivo' : '';
+    saveState.textContent = dirty ? 'Alterações pendentes' : persisted ? 'Salvo neste dispositivo' : 'Salvamento automático';
   }
   function save(force = false, finish = false) {
     clearTimeout(timer);
@@ -73,8 +77,13 @@ export function editor(root, { id, poem, records, mutate, notify }) {
     const number = revision;
     saveState.textContent = 'Salvando…';
     pending = pending.then(async () => {
+      const firstSave = !persisted;
       const saved = await mutate(record, { ...current, excerpt: current.content.slice(0, 180), ...(record.demo ? { demo: false } : {}) }, force ? 'Poema salvo.' : '', true);
       if (!saved) { saveState.textContent = 'Falha ao salvar'; return; }
+      if (firstSave && !finish && form.isConnected && document.visibilityState === 'visible' &&
+          (!location.hash || location.hash === '#criar' || location.hash === `#criar/${saved.id}`)) {
+        inviteInstall?.(root.querySelector('.install-slot'), saved.id);
+      }
       record = saved;
       try { localStorage.setItem(notebookKey('marginalia-last-edit'), saved.id); } catch {}
       if (finish) { dirty = false; localStorage.removeItem(key); location.hash = 'ler/' + saved.id; return; }

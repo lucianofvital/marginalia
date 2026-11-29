@@ -1,27 +1,37 @@
 export function setupInstall() {
+  const invite = document.querySelector('#install-invite');
   const open = document.querySelector('#install-open');
+  const dismiss = document.querySelector('#install-dismiss');
   const dialog = document.querySelector('#install-dialog');
   const native = document.querySelector('#install-native');
   const hint = document.querySelector('#install-hint');
   const standalone = matchMedia('(display-mode: standalone)');
+  const installedKey = 'marginalia-app-installed';
+  let installed = false;
+  let lastOfferedId;
   let prompt;
+  try { installed = localStorage.getItem(installedKey) === 'yes'; } catch {}
 
-  function availability() {
-    open.hidden = standalone.matches || navigator.standalone === true;
-    native.hidden = !prompt;
+  function recordInstallation() {
+    installed = true;
+    prompt = null;
+    invite.hidden = true;
+    dialog.close();
+    try { localStorage.setItem(installedKey, 'yes'); } catch {}
   }
-  availability();
-  standalone.addEventListener('change', availability);
+  standalone.addEventListener('change', () => {
+    if (standalone.matches) recordInstallation();
+  });
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
     prompt = event;
-    availability();
+    native.hidden = false;
   });
-  window.addEventListener('appinstalled', () => {
-    prompt = null;
-    open.hidden = true;
-    dialog.close();
-  });
+  window.addEventListener('appinstalled', recordInstallation);
+  dismiss.onclick = () => {
+    if (invite.contains(document.activeElement)) document.querySelector('#poem-content')?.focus({ preventScroll: true });
+    invite.hidden = true;
+  };
   open.onclick = () => {
     hint.textContent = '';
     native.hidden = !prompt;
@@ -35,9 +45,19 @@ export function setupInstall() {
     try {
       await install.prompt();
       const choice = await install.userChoice;
-      if (choice.outcome === 'accepted') dialog.close();
+      if (choice.outcome === 'accepted') recordInstallation();
     } catch {
       hint.textContent = 'Use o menu do navegador para instalar.';
+    }
+  };
+
+  return (slot, poemId) => {
+    if (!slot || installed || standalone.matches || navigator.standalone === true || lastOfferedId === poemId) return;
+    lastOfferedId = poemId;
+    slot.append(invite);
+    invite.hidden = false;
+    if (document.documentElement.dataset.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      window.gsap?.from(invite, { opacity: 0, y: 5, duration: .24, clearProps: 'opacity,transform', overwrite: true });
     }
   };
 }

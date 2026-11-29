@@ -28,7 +28,6 @@
 <header class="topbar">
 <a href="#criar" class="mobile-brand">Marginalia<span>.</span></a><span id="location"></span>
 <div class="top-actions">
-<button class="text-button" id="install-open" type="button" hidden>Instalar</button>
 <a class="account-entry" id="account-entry" href="#entrar"><strong id="account-label">Visitante</strong><span id="account-caption">Faça login e salve seus poemas</span></a>
 <span id="connection" role="status" hidden></span>
 </div></header>
@@ -40,6 +39,11 @@
 </aside>
 </div>
 </div>
+<aside id="install-invite" class="install-invite" aria-labelledby="install-invite-title" hidden>
+<div><strong id="install-invite-title">Seu caderno, a um toque</strong><p>Tenha o Marginalia na tela de início ou na área de trabalho.</p></div>
+<button class="text-button" id="install-open" type="button">Como instalar</button>
+<button class="icon-button" id="install-dismiss" type="button" aria-label="Dispensar convite de instalação">×</button>
+</aside>
 <dialog id="install-dialog" aria-labelledby="install-title">
 <div class="install-heading"><h2 id="install-title">Instalar o Marginalia</h2><form method="dialog"><button class="text-button" aria-label="Fechar">Fechar</button></form></div>
 <p>Coloque o caderno na tela de início ou na área de trabalho.</p>

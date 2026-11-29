@@ -28,6 +28,7 @@ let displayed;
 let visibleRecords = [];
 let generation = 0;
 let noticeTimer;
+const inviteInstall = setupInstall();
 let renderQueue = Promise.resolve();
 window.Flip && window.gsap?.registerPlugin(window.Flip);
 history.scrollRestoration = 'manual';
@@ -89,7 +90,7 @@ function render(keepScroll = false) {
     if (number !== generation) return;
     visibleRecords = records;
     const poem = records.find(item => item.id === id);
-    clean = screen(root, { records, poem, id, preferences, changeSettings, notify, mutate, reload, refreshCloud, queueCloud, account, ...movement });
+    clean = screen(root, { records, poem, id, preferences, changeSettings, notify, mutate, reload, refreshCloud, queueCloud, account, inviteInstall, ...movement });
     displayed = view;
     const section = ['entrar', 'privacidade'].includes(page) ? 'perfil' : ['ler', 'expressao', 'palco', 'ensaio'].includes(page) ? 'acervo' : page;
     const sectionName = destinations.find(([key]) => key === section)[1];
@@ -153,7 +154,6 @@ root.addEventListener('click', async event => {
   finally { button.disabled = false; }
 });
 connection();
-setupInstall();
 setupPrivacyNotice();
 async function start() {
   account = await currentAccount();

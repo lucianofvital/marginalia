@@ -126,10 +126,10 @@ main{max-width:1240px;margin:auto;padding:clamp(1.7rem,4.6vw,4.2rem) clamp(1rem,
 .reader h1{font:800 clamp(3rem,8vw,6.8rem)/.95 var(--display);margin:.7rem 0 1.4rem}
 .poetry{font:500 clamp(1.45rem,3.9vw,2.4rem)/1.38 var(--poem);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
 .tags{display:flex;gap:.55rem;flex-wrap:wrap;margin:1.6rem 0;color:var(--muted);overflow-wrap:anywhere}
-.editor,.settings-block,.profile-id,.repertoire-form{background:var(--panel);border:1px solid var(--line);padding:clamp(.9rem,3vw,1.6rem)}
+.settings-block,.profile-id,.repertoire-form{background:var(--panel);border:1px solid var(--line);padding:clamp(.9rem,3vw,1.6rem)}
 .editor-fields{display:grid}
-.editor-fields .poem-title{font:700 clamp(2rem,5vw,3.9rem)/1.15 var(--display);background:transparent;border:0;border-bottom:1px solid var(--line);padding:.4rem 0!important}
-.editor textarea{width:100%;min-height:clamp(240px,44dvh,570px);padding:1rem 0;border:0;background:transparent;font:500 clamp(1.32rem,3vw,2.15rem)/1.4 var(--poem);resize:vertical}
+.editor-fields .poem-title{font:700 clamp(1.8rem,4vw,3.1rem)/1.15 var(--display);background:transparent;border:0;border-bottom:1px solid var(--line);padding:.55rem 0!important}
+.editor textarea{width:100%;min-height:clamp(210px,37dvh,460px);padding:.8rem 0;border:0;background:transparent;font:500 clamp(1.35rem,2.65vw,1.95rem)/1.55 var(--poem);resize:vertical}
 .editor-details label{flex:1 1 160px}
 .editor-bar{border-top:1px solid var(--line);margin-top:1.15rem;padding-top:.9rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
 .editor-bar>div:first-child{display:grid;font-size:.85rem;color:var(--muted)}
@@ -241,17 +241,15 @@ summary{cursor:pointer;padding:.65rem 0}
 #rhyme-output h3{font-size:.9rem;margin-bottom:.35rem}
 .editor-options{margin:0;padding:0;border:0}
 .editor-options summary{color:var(--muted)}
-#poem-content{line-height:1.58}
 .focus-mode .editor-options{display:none}
 .studio-adjust input[type=file]{max-width:100%;min-width:0}
 .studio-adjust select{min-height:42px}
-.focus-mode > .settings-block{display:none}
+.focus-mode .writing-tools,.focus-mode .install-slot{display:none}
 .top-actions{display:flex;align-items:center;justify-content:flex-end;gap:.6rem;margin-left:auto}
 .account-entry{display:grid;line-height:1.18;min-height:44px;align-content:center;text-align:right}
 .account-entry strong{font-size:.85rem}
 .account-entry span{color:var(--muted);font-size:.68rem}
 .top-actions #connection{color:var(--muted);font-size:.63rem;max-width:8rem}
-#install-open{padding:.35rem .5rem}
 .app-footer{padding:.5rem clamp(1rem,4vw,3rem) calc(70px + env(safe-area-inset-bottom));color:var(--muted);font-size:.84rem}
 .app-footer a,.privacy-page a,.privacy-note a{color:var(--accent)}
 .privacy-note{position:fixed;z-index:7;inset:auto .7rem calc(65px + env(safe-area-inset-bottom));padding:.55rem .75rem;display:flex;align-items:center;gap:.7rem;justify-content:space-between;background:var(--panel);border:1px solid var(--line);font-size:.78rem}
@@ -266,5 +264,49 @@ summary{cursor:pointer;padding:.65rem 0}
 #install-dialog li{margin:.5rem 0}
 #install-native{margin-top:.8rem}
 .login-show{justify-self:start;min-height:36px;padding:0;color:var(--accent)}
-@media(max-width:479px){.top-actions{gap:.28rem}.top-actions #connection{display:none}.mobile-brand{font-size:1.16rem}.account-entry span{max-width:8.3rem}#install-open{font-size:.72rem;padding-inline:.3rem}}
+@media(max-width:479px){.top-actions{gap:.28rem}.top-actions #connection{display:none}.mobile-brand{font-size:1.16rem}.account-entry span{max-width:8.3rem}}
 @media(min-width:800px){.app-footer{padding-bottom:1.25rem}.privacy-note{inset:auto 1rem 1rem auto;max-width:31rem}}
+
+.writing-desk{--sheet-inset:clamp(1rem,4vw,2.9rem);max-width:56rem;margin-inline:auto}
+.writing-heading{position:relative;align-items:end;margin-bottom:clamp(1.25rem,3vw,2rem);gap:.65rem}
+.writing-heading h1{font-size:clamp(3rem,11vw,8.4rem);letter-spacing:-.045em}
+.writing-heading::after{content:'';width:clamp(2rem,8vw,5.5rem);height:2px;background:var(--accent);position:absolute;left:.2rem;bottom:-.7rem;transform:rotate(-4deg);opacity:.82;pointer-events:none}
+.writing-desk .primary,.writing-desk .secondary,.writing-desk .text-button{border-radius:.6rem}
+#focus-mode{background:none;color:var(--muted);white-space:nowrap}
+#focus-mode[aria-pressed="true"],#focus-mode:hover{background:var(--raised);color:var(--ink)}
+.editor{background:var(--panel);border:1px solid var(--line);border-radius:1.2rem .42rem 1.2rem 1.2rem;padding:clamp(.85rem,3vw,2rem) var(--sheet-inset) .7rem;box-shadow:0 16px 48px #0001;transition:border-color var(--state)}
+.editor:focus-within{border-color:color-mix(in srgb,var(--accent) 36%,var(--line))}
+.editor-fields :is(input,textarea)::placeholder{color:var(--muted)}
+.editor-fields :is(input,textarea):focus-visible{outline-offset:1px}
+.editor-bar{margin-top:.55rem;padding-top:.6rem;gap:.5rem}
+.editor-bar .primary{min-width:5.5rem}
+#save-state{min-height:1.35em;font-size:.77rem}
+.editor-options{margin-top:.35rem}
+.editor-options summary,.writing-tools>summary{min-height:44px;font-size:.88rem;font-weight:650}
+.editor-options[open]{padding-bottom:.65rem}
+#finalize{margin-top:.75rem}
+.writing-tools{margin-top:1rem;border-top:1px solid var(--line)}
+.writing-tools>.settings-block,.writing-tools>#versions{background:none;border:0;border-top:1px solid var(--line);padding:.1rem 0;margin:0}
+.writing-tools details[open]{padding-bottom:1rem}
+.writing-tools summary:hover,.editor-options summary:hover{color:var(--accent)}
+.install-slot:empty{display:none}
+.install-invite{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:.4rem;border:1px solid var(--line);border-inline-start:2px solid var(--accent);border-radius:.6rem;background:var(--panel);margin-top:.9rem;padding:.65rem .65rem .65rem 1rem}
+.install-invite strong{font-size:.92rem}
+.install-invite p{font-size:.8rem;color:var(--muted)}
+#install-dismiss{font-size:1.45rem;color:var(--muted);width:44px;padding:0}
+#install-dialog{border-radius:1rem}
+@media(max-width:519px){
+  .writing-heading h1{font-size:clamp(2.65rem,12vw,4.15rem)}
+  .writing-heading #focus-mode{font-size:.8rem;padding-inline:.6rem}
+  .editor-bar .actions{gap:.15rem}
+  .editor-bar :is(.primary,.text-button){padding-inline:.56rem}
+  .editor-bar .primary{min-width:4rem}
+  .install-invite{grid-template-columns:minmax(0,1fr) auto}
+  .install-invite #install-open{grid-row:2;justify-self:start;padding-inline:0}
+  #install-dismiss{grid-row:1;grid-column:2;align-self:start}
+}
+@media(min-width:800px){
+  .brand-mark{border-radius:.38rem;rotate:-5deg}
+  .nav-link{border-radius:.65rem}
+  .nav-link[aria-current]::before{left:.3rem;top:30%;bottom:30%;border-radius:4px}
+}
