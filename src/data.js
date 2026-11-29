@@ -84,6 +84,23 @@ export const poems = {
     });
     return count;
   },
+  async applyCloud(poem, expected) {
+    let applied = false;
+    await transact(['poems', 'versions'], 'readwrite', store => {
+      const table = store('poems');
+      const read = table.get(poem.id);
+      read.onsuccess = () => {
+        const local = read.result;
+        if (local?.version !== expected?.version || local?.updatedAt !== expected?.updatedAt) return;
+        if (local && (local.content !== poem.content || local.title !== poem.title)) {
+          store('versions').add({ id: crypto.randomUUID(), poemId: poem.id, savedAt: iso(), title: local.title, content: local.content });
+        }
+        table.put({ ...poem, version: (local?.version || 0) + 1, lastOpenedAt: local?.lastOpenedAt || null });
+        applied = true;
+      };
+    });
+    return applied;
+  },
   versions: id => transact(['versions'], 'readonly', store => store('versions').index('poemId').getAll(id)),
   clearDemo: () => transact(['poems', 'versions'], 'readwrite', store => {
     const cursor = store('poems').openCursor();
@@ -146,4 +163,22 @@ export const backup = {
 export const setlists = {
   all: () => transact(['setlists'], 'readonly', store => store('setlists').getAll()),
   save: list => transact(['setlists'], 'readwrite', store => store('setlists').put(list))
+};
+
+export const cloudState = {
+  owner: () => transact(['settings'], 'readonly', store => store('settings').get('cloud-owner')),
+  async bind(identity) {
+    let allowed = false;
+    await transact(['settings'], 'readwrite', store => {
+      const table = store('settings');
+      const request = table.get('cloud-owner');
+      request.onsuccess = () => {
+        allowed = request.result === undefined || request.result === identity;
+        if (allowed && request.result === undefined) table.add(identity, 'cloud-owner');
+      };
+    });
+    return allowed;
+  },
+  get: id => transact(['settings'], 'readonly', store => store('settings').get('cloud-poem/' + id)),
+  set: (id, value) => transact(['settings'], 'readwrite', store => store('settings').put(value, 'cloud-poem/' + id))
 };
