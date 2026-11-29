@@ -1,6 +1,7 @@
+import { bindPublication } from './publication.js';
 import { newPoem, searchPoems, statuses } from '../data.js';
 import { badge, card, date, demo, empty, esc, header, icon, options, title } from '../ui.js';
-const filters = { query: '', category: '', status: '', sort: 'updatedAt', trash: false, favorite: false, layout: 'grid' };
+const filters = { query: '', category: '', status: '', group: '', sort: 'updatedAt', trash: false, favorite: false, layout: 'grid' };
 export function home(root, { records }) {
   const active = searchPoems(records);
   const highlight = active.find(poem => poem.favorite) || active[0];
@@ -8,7 +9,9 @@ export function home(root, { records }) {
   const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
   const fragments = active.filter(poem => poem.status === 'fragment');
   const drafts = active.filter(poem => !poem.archiveLocked && ['draft', 'developing'].includes(poem.status));
-  const draft = drafts.find(poem => !poem.demo) || drafts[0];
+  let lastEdit;
+  try { lastEdit = localStorage.getItem('marginalia-last-edit'); } catch {}
+  const draft = drafts.find(poem => !poem.demo && poem.id === lastEdit) || drafts.find(poem => !poem.demo) || drafts[0];
   const favorites = active.filter(poem => poem.favorite);
   const memory = [...active].filter(poem => poem !== highlight).sort((a, b) => (a.lastOpenedAt || a.createdAt).localeCompare(b.lastOpenedAt || b.createdAt))[0];
   root.innerHTML = `
@@ -38,17 +41,16 @@ export function home(root, { records }) {
     </a>` : empty('Seu primeiro poema pode começar com um verso.')}
     <div class="section-head"><h2>Fragmentos recentes</h2><a href="#acervo/fragmentos">Ver fragmentos</a></div>
     <div class="cards">${fragments.slice(0, 3).map(card).join('') || empty('Os fragmentos que você criar aparecem aqui.')}</div>
-    <div class="home-links">
-      ${memory ? `<a href="#ler/${encodeURIComponent(memory.id)}"><span>MEMÓRIA DO ACERVO</span><strong>${title(memory)}</strong><small>Reencontre um verso.</small></a>` : ''}
-      <a href="#palco"><span>MODO PALCO</span><strong>Preparar repertório</strong><small>Qual poema vai ocupar a roda?</small></a>
-    </div>
+    ${memory ? `<div class="home-links">
+      <a href="#ler/${encodeURIComponent(memory.id)}"><span>MEMÓRIA DO ACERVO</span><strong>${title(memory)}</strong><small>Reencontre um verso.</small></a>
+    </div>` : ''}
     ${favorites.length ? `<div class="section-head"><h2>Favoritos</h2><a href="#acervo/favoritos">Ver favoritos</a></div><div class="cards">${favorites.slice(0, 3).map(card).join('')}</div>` : ''}
   `;
   root.querySelector('#home-search').onsubmit = event => {
     event.preventDefault();
     const query = root.querySelector('#home-query').value.trim();
     if (!query) return;
-    Object.assign(filters, { query, category: '', status: '' });
+    Object.assign(filters, { query, category: '', status: '', group: '' });
     location.hash = 'acervo';
   };
   const input = root.querySelector('#quick-content');
@@ -69,9 +71,10 @@ export function archive(root, { records, id, mutate }) {
   const categories = [...new Set(records.filter(p => Boolean(p.deletedAt) === filters.trash).map(p => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   root.innerHTML = `${header('CATÁLOGO PESSOAL', 'Acervo<span>.</span>', `<a class="primary" href="#criar">${icon('plus')} Novo poema</a>`)}
     <div class="archive-tabs"><a href="#acervo" ${!id || id === 'fragmentos' ? 'aria-current="page"' : ''}>Poemas</a><a href="#acervo/favoritos" ${filters.favorite ? 'aria-current="page"' : ''}>Favoritos</a><a href="#acervo/lixeira" ${filters.trash ? 'aria-current="page"' : ''}>Lixeira</a></div>
-    <div class="archive-tools">
+    <div class="archive-tools"><a class="back" href="#palco">Repertórios e Palco</a>
       <label class="search">${icon('search')}<span class="sr">Buscar poemas</span><input type="search" id="query" placeholder="Buscar título, verso ou palavra" value="${esc(filters.query)}"></label>
       <div class="filter-row">
+      <label>Divisão<select id="group">${options({ '': 'Todas', finished: 'Finalizados', working: 'Em construção', review: 'A classificar' }, filters.group)}</select></label>
       <label>Categoria<select id="category">${options(Object.fromEntries([['', 'Todas'], ...categories.map(c => [c, c])]), filters.category)}</select></label>
       <label>Estado<select id="status">${options({ '': 'Todos', ...statuses }, filters.status)}</select></label>
       <label>Ordenar<select id="sort">${options({ updatedAt: 'Atualização', createdAt: 'Criação', title: 'Título' }, filters.sort)}</select></label>
@@ -81,7 +84,12 @@ export function archive(root, { records, id, mutate }) {
     <p id="count" class="muted" aria-live="polite"></p><div id="results"></div>`;
   const results = root.querySelector('#results');
   function render() {
-    const found = searchPoems(records, filters);
+    const found = searchPoems(records, filters).filter(poem => {
+      if (!filters.group) return true;
+      if (filters.group === 'finished') return poem.status === 'finished';
+      if (filters.group === 'review') return poem.status !== 'finished' && poem.category === 'A classificar';
+      return poem.status !== 'finished' && poem.category !== 'A classificar';
+    });
     root.querySelector('#count').textContent = `${found.length} ${found.length === 1 ? 'poema' : 'poemas'}`;
     results.className = filters.trash || filters.layout === 'list' ? 'editorial-list' : 'cards';
     results.innerHTML = found.map(poem => filters.layout === 'grid' && !filters.trash ? card(poem) : `
@@ -112,10 +120,12 @@ export function reader(root, { poem, mutate, notify }) {
       <button class="icon-button star" data-star="${esc(poem.id)}" aria-label="Favoritar poema" aria-pressed="${poem.favorite}">${icon('star')}</button></div>
       <h1>${title(poem)}</h1><div class="poetry"></div>
       <div class="tags">${poem.tags.map(tag => `<span>#${esc(tag)}</span>`).join('')}</div>
-      <div class="actions">${poem.archiveLocked ? '<button class="primary" id="copy-poem">Criar nova versão</button>' : `<a class="primary" href="#criar/${encodeURIComponent(poem.id)}">Editar</a>`}
-      <a class="secondary" href="#palco/${encodeURIComponent(poem.id)}">Palco</a><a class="secondary" href="#expressao/${encodeURIComponent(poem.id)}">Expressão</a>
+      <div class="actions">${poem.archiveLocked || poem.status === 'finished' ? '<button class="primary" id="copy-poem">Criar nova versão</button>' : `<a class="primary" href="#criar/${encodeURIComponent(poem.id)}">Editar</a>`}
+      <a class="secondary" href="#ensaio/${encodeURIComponent(poem.id)}">Ensaiar</a><a class="secondary" href="#palco/${encodeURIComponent(poem.id)}">Ler no Palco</a><a class="secondary" href="#design/${encodeURIComponent(poem.id)}">Criar peça</a><a class="secondary" href="#expressao/${encodeURIComponent(poem.id)}">Expressão</a>
       <button id="export-poem" class="secondary">Baixar TXT</button><button id="delete-poem" class="text-button">Mover para lixeira</button></div>
+    ${!poem.demo && poem.status === 'finished' ? '<details id="publication"><summary>Página pública</summary><p role="status"></p><div class="actions"><button class="primary" data-publish hidden>Publicar poema</button><button class="secondary" data-unpublish hidden>Retirar publicação</button><a class="back" href="./publico.html">Abrir página pública</a></div></details>' : ''}
     </article>`;
+  bindPublication(root, poem, notify);
   root.querySelector('.poetry').textContent = poem.content;
   const copy = root.querySelector('#copy-poem');
   if (copy) copy.onclick = async () => {
@@ -129,7 +139,10 @@ export function reader(root, { poem, mutate, notify }) {
     download(`${poem.title.trim().replace(/[\\/:*?"<>|]/g, '-') || 'poema'}.txt`, poem.content, 'text/plain;charset=utf-8');
   };
   root.querySelector('#delete-poem').onclick = async () => {
-    if (confirm('Mover este poema para a lixeira? Você poderá restaurá-lo pelo acervo.')) {
+    const publication = !poem.demo && poem.status === 'finished'
+      ? ' Caso exista uma versão pública, retire-a na seção Página pública se quiser ocultá-la.'
+      : '';
+    if (confirm('Mover este poema para a lixeira? Você poderá restaurá-lo pelo acervo.' + publication)) {
       if (await mutate(poem, { deletedAt: new Date().toISOString() }, 'Poema movido para a lixeira.')) location.hash = 'acervo/lixeira';
     }
   };

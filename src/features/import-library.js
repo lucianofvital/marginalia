@@ -1,7 +1,7 @@
 import { poems } from '../data.js';
 import { esc, title } from '../ui.js';
 
-export function bindImport(root, notify) {
+export function bindImport(root, notify, queueCloud) {
   const button = root.querySelector('#import-txt');
   const input = root.querySelector('#zip-file');
   const review = root.querySelector('#zip-review');
@@ -39,6 +39,7 @@ export function bindImport(root, notify) {
           review.hidden = true;
           button.focus();
           notify(`${count} poemas adicionados ao acervo.`);
+          queueCloud?.();
         } catch { control.disabled = false; notify('Não foi possível gravar os poemas.'); }
       };
     } catch { notify('Não foi possível ler o ZIP. Use arquivos TXT em UTF-8 e um ZIP de até 20 MB.'); }

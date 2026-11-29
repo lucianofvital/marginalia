@@ -1,7 +1,8 @@
-import { cloudClient, syncPoems } from '../cloud.js';
+import { cloudClient } from '../cloud.js';
+import { cloudEnabled, disableCloud, enableCloud, runCloudSync } from '../cloud-automation.js';
 import { cloudConfig as config } from '../cloud-config.js';
 
-export function bindCloud(root) {
+export function bindCloud(root, refreshCloud) {
   const panel = root.querySelector('#cloud-panel');
   const auth = panel.querySelector('#cloud-auth');
   const status = panel.querySelector('#cloud-status');
@@ -9,12 +10,17 @@ export function bindCloud(root) {
   const logout = panel.querySelector('#cloud-logout');
   const conflicts = panel.querySelector('#cloud-conflicts');
   let active = false;
+  let account;
 
   function session(user) {
+    account = user;
+    const enabled = user && cloudEnabled() === user.id;
     auth.hidden = Boolean(user);
     sync.hidden = logout.hidden = !user;
-    status.textContent = user ? 'Conta conectada. A sincronização começa ao clicar no botão.' :
-      'Entre com o e-mail e a senha da sua conta.';
+    sync.textContent = enabled ? 'Atualizar agora' : 'Ativar backup e sincronização';
+    status.textContent = enabled ? 'Backup na nuvem ativado.' : user
+      ? 'Ative o backup para guardar uma cópia dos seus poemas na nuvem.'
+      : 'Entre com o e-mail e a senha da sua conta.';
   }
 
   async function run(job) {
@@ -59,18 +65,20 @@ export function bindCloud(root) {
   logout.onclick = () => run(async () => {
     const { error } = await (await cloudClient(config)).auth.signOut({ scope: 'local' });
     if (error) throw new Error('Não foi possível encerrar a sessão.');
+    disableCloud();
     conflicts.replaceChildren();
     session(null);
   });
   sync.onclick = () => run(async () => {
-    if (!confirm('Sincronizar os poemas deste navegador com a conta conectada no Supabase?')) return;
+    if (!account || !navigator.onLine) { status.textContent = 'Conecte-se à internet para sincronizar.'; return; }
+    if (cloudEnabled() !== account.id && !confirm('Guardar uma cópia dos poemas deste dispositivo na sua conta e ativar a sincronização automática?')) return;
     conflicts.replaceChildren();
     status.textContent = 'Sincronizando poemas…';
     const client = await cloudClient(config);
-    const operation = () => syncPoems(client, config.url);
-    const result = navigator.locks
-      ? await navigator.locks.request('marginalia-cloud', operation)
-      : await operation();
+    const result = await runCloudSync(client);
+    enableCloud(account.id);
+    sync.textContent = 'Atualizar agora';
+    refreshCloud?.(result);
     status.textContent = `Enviados: ${result.sent}. Recebidos: ${result.received}. Divergências preservadas: ${result.conflicts.length}. Falhas: ${result.failed}.`;
     for (const title of result.conflicts) {
       const entry = document.createElement('li');

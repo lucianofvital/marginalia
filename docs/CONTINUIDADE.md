@@ -12,19 +12,22 @@
 - Transformar trechos ou textos completos em peças para redes sociais, com composições editáveis e exportação.
 - Evoluir a estética atual na direção de zine, poesia de rua e leitura na web.
 
-## Etapa 1
+## Entregue nesta versão
 
-A tela inicial ganhou busca por título, verso, categoria e tags, acesso ao rascunho mais recente com prévia e trechos do acervo. Buscar por sentimento já funciona quando o termo consta no texto, categoria ou tags. A curadoria específica de sentimentos pertence à etapa seguinte.
+- Início com busca por título, frase e tags, trecho do acervo e retomada do último rascunho.
+- Acervo com as divisões Finalizados, Em construção e A classificar. Sentimentos são tags pesquisáveis.
+- Editor com salvamento automático local, captura em blocos, Banco de fragmentos, uso de trechos de rascunhos e rimas de um vocabulário offline. A ordenação dos fragmentos fica neste dispositivo.
+- Finalização protege o original. Uma cópia nasce como rascunho e pode ser excluída separadamente.
+- Conta e backup com sincronização automática após ativação explícita. Escrita e leitura funcionam com o acervo guardado no dispositivo. Conflitos são preservados.
+- Ensaio por verso, com ocultação e revelação manual. O Palco fica acessível na leitura ou no Acervo.
+- Estúdio de peças com três composições, três formatos e exportação PNG de cada página. A paginação respeita estrofes que cabem inteiras.
+- Página de autor separada, com versões públicas escolhidas pelo autor e acesso sem login. A publicação requer a migração e habilitação da conta.
 
 ## Ponto de retomada
 
-**Etapa 2 — consolidar o caderno privado.** Começar pelo login e pelos estados de salvamento local e na nuvem. Preservar IndexedDB e o modo offline. A sincronização atual é manual. Ao automatizá-la, conservar a proteção contra conflitos e verificar reabertura offline, retomada de envio e sincronização entre dois dispositivos.
-
-| Depois | Entrega |
-| --- | --- |
-| Etapa 3 | Classificações do acervo, busca por sentimentos, proteção ao finalizar e ensaio por versos |
-| Etapa 4 | Editor em blocos, Banco de fragmentos, composição com rascunhos antigos e ajuda de rimas |
-| Etapa 5 | Página pública com publicação seletiva de versões |
-| Etapa 6 | Estúdio de peças, PNG e carrossel por estrofes |
+1. Validar em celular e computador usando a conta real, incluindo reabertura sem rede e sincronização de poemas após edição.
+2. Habilitar a página pública com a migração `supabase/002_publication.sql`. Consultar o [guia do Supabase](SUPABASE.md).
+3. Validar PNGs nos três formatos e comparar legibilidade em celular. Iterar o design com exemplos escolhidos pelo autor.
+4. Avaliar uma interface para comparar e resolver as divergências de sincronização.
 
 A conversa pode ser retomada com **Continue a partir de docs/CONTINUIDADE.md no repositório lucianofvital/marginalia**.

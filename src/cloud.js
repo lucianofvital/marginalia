@@ -59,7 +59,7 @@ export function syncDirection(local, remote, baseline) {
   return 'conflict';
 }
 
-export async function syncPoems(client, url, repository = poems, state = cloudState) {
+export async function syncPoems(client, url, repository = poems, state = cloudState, { pushOnly = false } = {}) {
   const { data: auth, error: authError } = await client.auth.getUser();
   if (authError || !auth?.user) throw new Error('Entre na sua conta do Supabase para sincronizar.');
   const owner = auth.user.id;
@@ -77,7 +77,7 @@ export async function syncPoems(client, url, repository = poems, state = cloudSt
   if (!await state.bind(identity)) throw new Error('Este acervo já está vinculado a outra conta. Use um perfil de navegador separado.');
 
   const local = new Map((await repository.all()).filter(poem => !poem.demo).map(poem => [poem.id, poem]));
-  const result = { sent: 0, received: 0, conflicts: [], failed: 0 };
+  const result = { sent: 0, received: 0, conflicts: [], failed: 0, deferred: 0 };
   for (const id of new Set([...local.keys(), ...remote.keys()])) {
     const mine = local.get(id);
     const row = remote.get(id);
@@ -91,6 +91,7 @@ export async function syncPoems(client, url, repository = poems, state = cloudSt
       continue;
     }
     if (action === 'pull') {
+      if (pushOnly) { result.deferred++; continue; }
       if (!await repository.applyCloud(theirs, mine)) {
         result.conflicts.push(mine?.title || theirs.title || 'Sem título');
         continue;

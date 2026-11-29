@@ -1,3 +1,5 @@
+import { cloudEnabled, scheduleCloud } from './cloud-automation.js';
+import { design } from './features/design.js';
 import { poems, settings, settingsDefault } from './data.js';
 import { home, archive, reader } from './features/library.js';
 import { editor } from './features/editor.js';
@@ -11,7 +13,7 @@ import { empty, icon } from './ui.js';
 const root = document.querySelector('#main');
 const nav = document.querySelector('#nav');
 const theme = document.querySelector('#theme');
-const screens = { inicio: home, acervo: archive, criar: editor, ler: reader, palco: stage, perfil: profile, expressao: expression };
+const screens = { inicio: home, acervo: archive, criar: editor, ler: reader, palco: stage, perfil: profile, expressao: expression, design, ensaio: (root, context) => stage(root, { ...context, rehearsal: true }) };
 const positions = new Map();
 let preferences = settingsDefault;
 let clean;
@@ -36,6 +38,10 @@ async function mutate(poem, fields, message, version) {
   try {
     const record = await poems.save(poem, fields, version);
     notify(message);
+    if (!('lastOpenedAt' in fields) || version) {
+      if (cloudEnabled() && navigator.onLine) document.querySelector('#connection').textContent = 'SALVO NO DISPOSITIVO';
+      queueCloud();
+    }
     return record;
   } catch {
     notify('Não foi possível salvar. Verifique o armazenamento do navegador.');
@@ -74,15 +80,15 @@ function render(keepScroll = false) {
     if (number !== generation) return;
     visibleRecords = records;
     const poem = records.find(item => item.id === id);
-    clean = screens[page](root, { records, poem, id, preferences, changeSettings, notify, mutate, reload, ...movement });
+    clean = screens[page](root, { records, poem, id, preferences, changeSettings, notify, mutate, reload, refreshCloud, queueCloud, ...movement });
     displayed = view;
-    const section = ['ler', 'expressao'].includes(page) ? 'acervo' : page;
+    const section = ['ler', 'expressao', 'design', 'palco', 'ensaio'].includes(page) ? 'acervo' : page;
     const sectionName = destinations.find(([key]) => key === section)[1];
     document.querySelector('#location').textContent = sectionName;
     document.title = `${sectionName} — Marginalia`;
     if (nav.dataset.section !== section) nav.innerHTML = destinations.map(([key, name, symbol]) => `<a class="nav-link" href="#${key}" ${section === key ? 'aria-current="page"' : ''}>${icon(symbol)}<span>${name}</span></a>`).join('');
     nav.dataset.section = section;
-    const hasLiveStage = page === 'palco' && Boolean(root.querySelector('.live-stage:not([hidden])'));
+    const hasLiveStage = ['palco', 'ensaio'].includes(page) && Boolean(root.querySelector('.live-stage:not([hidden])'));
     if (!keepScroll && !hasLiveStage) root.focus({ preventScroll: true });
     window.scrollTo(0, keepScroll ? positions.get(view) || window.scrollY : positions.get(view) || 0);
     cleanMotion = enter(root, { page, id, previous, ...movement });
@@ -90,12 +96,25 @@ function render(keepScroll = false) {
   return renderQueue;
 }
 async function reload() { preferences = await settings.get(); applySettings(); await render(true); }
+function refreshCloud(result) {
+  if (!navigator.onLine) return;
+  if (!result || result.failed || result.conflicts.length || result.deferred) {
+    document.querySelector('#connection').textContent = 'PENDENTE NA NUVEM';
+  } else {
+    document.querySelector('#connection').textContent = 'ÚLTIMO BACKUP CONCLUÍDO';
+  }
+  if (result?.received && ['inicio', 'acervo', 'ler'].includes(route().page)) render(true);
+}
+function queueCloud() {
+  scheduleCloud(refreshCloud);
+}
 function connection() {
   document.querySelector('#connection').textContent = navigator.onLine ? 'ARMAZENAMENTO LOCAL' : 'SEM CONEXÃO';
 }
-window.addEventListener('online', connection);
+window.addEventListener('online', () => { connection(); queueCloud(); });
 window.addEventListener('offline', connection);
-window.addEventListener('hashchange', () => { if (location.hash !== '#main') render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) queueCloud(); });
+window.addEventListener('hashchange', () => { if (location.hash !== '#main') render().then(queueCloud); });
 document.querySelector('.skip').onclick = event => { event.preventDefault(); root.focus(); };
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => {
   motionSettings(preferences);
@@ -122,7 +141,7 @@ root.addEventListener('click', async event => {
   finally { button.disabled = false; }
 });
 connection();
-reload().catch(() => render());
+reload().catch(() => render()).then(queueCloud);
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Marginalia: cache offline indisponível.', error));
 }

@@ -1,6 +1,6 @@
 # Preparar a sincronização no Supabase
 
-Os poemas continuam disponíveis no navegador para uso offline. A sincronização é iniciada manualmente no Perfil.
+Os poemas continuam disponíveis no navegador para uso offline. O backup automático pode ser ativado em Perfil → Conta e backup.
 
 1. Em [Supabase](https://supabase.com/dashboard), crie um projeto chamado Marginalia. Escolha uma região e guarde a senha do banco em um gerenciador de senhas.
 2. Abra **SQL Editor → New query**, cole o conteúdo de `supabase/001_poems.sql` deste projeto e clique em **Run**. Confirme em **Table Editor → poems** que a tabela existe e que RLS está ativo.
@@ -8,9 +8,9 @@ Os poemas continuam disponíveis no navegador para uso offline. A sincronizaçã
 4. Em **Connect** ou **Project Settings → API Keys**, copie **Project URL** e a chave **Publishable** (`sb_publishable_…`). Essas duas informações conectam o frontend ao Supabase. Guarde senha do banco, `service_role` e chaves `sb_secret_…` somente no ambiente administrativo.
 
 5. Na implantação do GitHub Pages, preencha a URL e a chave pública em `src/cloud-config.js` e publique a revisão. O Perfil usa a conexão definida na implantação. Incremente a versão do cache em `sw.js` sempre que publicar outra configuração.
-6. Em **Perfil → Sincronização do acervo**, entre com o e-mail e a senha do usuário criado no passo 3. O login do Supabase é independente do login que protege o site no ChatGPT Sites.
-7. No dispositivo onde estão os poemas, clique em **Sincronizar poemas** e confirme. Se o acervo estiver em outro endereço, exporte antes o JSON no endereço antigo e importe no novo. Também é possível importar o ZIP neste app e sincronizar em seguida.
-8. No celular ou em um segundo navegador, abra o mesmo endereço e entre na sua conta. Clique em **Sincronizar poemas** para receber os registros. Faça um teste editando um rascunho em um dispositivo, sincronizando ali e então no outro.
+6. Em **Perfil → Conta e backup**, entre com o e-mail e a senha do usuário criado no passo 3. O login do Supabase é independente do login que protege o site no ChatGPT Sites.
+7. No dispositivo onde estão os poemas, clique em **Ativar backup e sincronização** e confirme. Se o acervo estiver em outro endereço, exporte antes o JSON no endereço antigo e importe no novo. Também é possível importar o ZIP neste app e sincronizar em seguida.
+8. No celular ou em um segundo navegador, abra o mesmo endereço e entre na sua conta. Ative o backup neste dispositivo para receber os registros. Faça um teste editando um rascunho em um dispositivo, sincronizando ali e então no outro.
 
 Poemas, favoritos, tags, estados e lixeira são sincronizados. Repertórios, histórico de versões e preferências continuam locais. Quando duas cópias do mesmo poema mudam independentemente, a operação informa a divergência e preserva as duas. O histórico local guarda o texto anterior quando uma alteração da nuvem é recebida.
 
@@ -19,3 +19,10 @@ A sessão é específica do endereço e do navegador. A configuração do projet
 - [Chaves da API](https://supabase.com/docs/guides/api/api-keys)
 - [Acesso por linha com RLS](https://supabase.com/docs/guides/database/postgres/row-level-security)
 - [Login com e-mail e senha](https://supabase.com/docs/guides/auth/passwords)
+
+## Página pública
+
+1. Execute `supabase/002_publication.sql` no SQL Editor do projeto.
+2. No comentário final do script, copie o comando `insert into marginalia_private.publisher` com o `select` abaixo dele e retire os sinais de comentário. Substitua o e-mail de exemplo pelo e-mail do autor cadastrado no Supabase. Execute esse comando no SQL Editor. O banco autoriza uma única conta a publicar.
+3. Entre no caderno com essa conta. Abra um poema finalizado e, em **Página pública**, selecione **Publicar poema**. Somente título e texto da versão escolhida são copiados para a página pública.
+4. Abra `publico.html` sem login para conferir. Use **Retirar publicação** antes de mover o original para a lixeira se quiser retirá-lo também da página pública.

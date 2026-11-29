@@ -3,16 +3,17 @@ import { bindImport } from './import-library.js';
 import { backup, poems } from '../data.js';
 import { validateBackup } from '../backup.js';
 import { download, header, options } from '../ui.js';
-export function profile(root, { preferences, changeSettings, notify, reload }) {
+export function profile(root, { preferences, changeSettings, notify, reload, refreshCloud, queueCloud }) {
   root.innerHTML = `${header('ESPAÇO PESSOAL', 'Perfil<span>.</span>')}
     <div class="profile-id"><span class="avatar">CP</span><div><h2>Chico Preto</h2><p>Recife · Poesia, arte e rua</p></div></div>
     <section class="settings-block"><h2>Aparência</h2><div class="filter-row">
     <label>Tema<select id="pref-theme">${options({ dark: 'Carvão', light: 'Papel' }, preferences.theme)}</select></label>
     <label>Movimento<select id="pref-motion">${options({ system: 'Padrão do sistema', subtle: 'Sutil', off: 'Desativado' }, preferences.motion)}</select></label>
     </div></section>
+    <section class="settings-block"><h2>Página de autor</h2><a class="back" href="./publico.html">Abrir página pública</a></section>
     <section class="settings-block"><h2>Acervo e backup</h2><p>Seus textos ficam neste navegador. Você pode sincronizar os poemas com sua conta do Supabase e guardar uma cópia do acervo em JSON.</p>
     <div class="actions"><button class="primary" id="export-backup">Exportar JSON</button><button class="secondary" id="import-backup">Importar JSON</button><button class="text-button" id="replace-backup">Restaurar cópia</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div></section>
-    <details class="settings-block" id="cloud-panel"><summary>Sincronização do acervo</summary>
+    <details class="settings-block" id="cloud-panel"><summary>Conta e backup</summary>
     <p>Sincronize os poemas, favoritos e a lixeira. Repertórios, preferências e histórico de versões ficam neste navegador.</p>
     <form id="cloud-auth" class="repertoire-form" hidden>
       <label>E-mail<input name="email" type="email" autocomplete="username" required></label>
@@ -25,8 +26,8 @@ export function profile(root, { preferences, changeSettings, notify, reload }) {
     <button class="primary" id="import-txt">Selecionar ZIP</button><input type="file" id="zip-file" accept=".zip,application/zip" hidden><div id="zip-review" hidden></div></section>
     <section class="settings-block"><h2>Conteúdo demonstrativo</h2><p>Os poemas de demonstração são fictícios. Ao editar um deles, sua versão passa a fazer parte do seu acervo.</p>
     <button class="secondary" id="clear-demo">Remover demonstrações</button></section>`;
-  bindImport(root, notify);
-  bindCloud(root);
+  bindImport(root, notify, queueCloud);
+  bindCloud(root, refreshCloud);
   const $ = selector => root.querySelector(selector);
   $('#pref-theme').onchange = event => changeSettings({ theme: event.target.value });
   $('#pref-motion').onchange = event => changeSettings({ motion: event.target.value });
@@ -58,6 +59,7 @@ export function profile(root, { preferences, changeSettings, notify, reload }) {
       }
       await reload();
       notify('Backup importado.');
+      queueCloud?.();
     } catch { notify('O arquivo é inválido ou não foi possível importar o backup.'); }
     finally { input.value = ''; }
   };

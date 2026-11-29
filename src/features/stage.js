@@ -1,6 +1,6 @@
 import { searchPoems, setlists } from '../data.js';
 import { empty, esc, header, icon, title } from '../ui.js';
-export function stage(root, { records, id, notify }) {
+export function stage(root, { records, id, notify, rehearsal }) {
   const all = searchPoems(records);
   let selection = all;
   let active = false;
@@ -27,7 +27,7 @@ export function stage(root, { records, id, notify }) {
         <label>Fonte<input id="stage-size" type="range" min="24" max="100" value="46"></label>
         <label>Espaço<input id="stage-space" type="range" min="1" max="2.5" value="1.4" step=".1"></label>
         <label>Velocidade<input id="stage-speed" type="range" min="10" max="180" value="42"></label>
-        <label>Leitura<select id="stage-mode"><option value="full">Integral</option><option value="verse">Por verso</option></select></label>
+        <label>Leitura<select id="stage-mode"><option value="full">Integral</option><option value="verse">Por verso</option><option value="rehearse">Ensaio</option></select></label>
       </div>
       <footer><button class="secondary" id="stage-prev">Anterior</button><button class="primary" id="stage-play" aria-pressed="false">Rolar</button><button class="secondary" id="stage-next">Próximo</button></footer>
     </section>`;
@@ -39,6 +39,8 @@ export function stage(root, { records, id, notify }) {
   const picker = $('#stage-poem');
   const play = $('#stage-play');
   const mode = $('#stage-mode');
+  if (rehearsal) mode.value = 'rehearse';
+  let revealed = false;
   const speed = $('#stage-speed');
   let repertoires = [];
   let lines = [];
@@ -64,10 +66,16 @@ export function stage(root, { records, id, notify }) {
   function stop() {
     active = false;
     cancelAnimationFrame(frame);
-    play.setAttribute('aria-pressed', 'false');
-    play.textContent = mode.value === 'verse' ? 'Avançar automaticamente' : 'Rolar';
+    play.setAttribute('aria-pressed', String(mode.value === 'rehearse' && revealed));
+    play.textContent = mode.value === 'rehearse' ? (revealed ? 'Ocultar verso' : 'Revelar verso') : mode.value === 'verse' ? 'Avançar automaticamente' : 'Rolar';
   }
   function showVerse() {
+    if (mode.value === 'rehearse') {
+      $('.stage-verses').textContent = revealed ? lines[verse] || '(Pausa)' : `Verso ${verse + 1} de ${lines.length} · oculto`;
+      play.textContent = revealed ? 'Ocultar verso' : 'Revelar verso';
+      play.setAttribute('aria-pressed', String(revealed));
+      return;
+    }
     $('.stage-verses').textContent = mode.value === 'verse' ? lines[verse] || '\u00a0' : lines.join('\n');
   }
   function showPoem() {
@@ -77,6 +85,7 @@ export function stage(root, { records, id, notify }) {
     layer.querySelector('h2').textContent = poem.title.trim() || 'Sem título';
     lines = poem.content.split('\n');
     verse = 0;
+    revealed = false;
     accumulated = 0;
     scroller.scrollTop = 0;
     position = 0;
@@ -130,7 +139,8 @@ export function stage(root, { records, id, notify }) {
   }
   function move(direction) {
     stop();
-    if (mode.value === 'verse' && verse + direction >= 0 && verse + direction < lines.length) { verse += direction; showVerse(); return; }
+    if (mode.value !== 'full' && verse + direction >= 0 && verse + direction < lines.length) { verse += direction; revealed = false; showVerse(); return; }
+    if (mode.value === 'rehearse') { showVerse(); return; }
     offset = (offset + direction + selection.length) % selection.length;
     showPoem();
   }
@@ -148,8 +158,9 @@ export function stage(root, { records, id, notify }) {
   $('#stage-prev').onclick = () => move(-1);
   $('#stage-size').oninput = event => layer.style.setProperty('--stage-size', event.target.value + 'px');
   $('#stage-space').oninput = event => layer.style.setProperty('--stage-space', event.target.value);
-  mode.onchange = () => { stop(); verse = 0; accumulated = 0; scroller.scrollTop = 0; showVerse(); };
+  mode.onchange = () => { stop(); revealed = false; verse = 0; accumulated = 0; scroller.scrollTop = 0; showVerse(); };
   play.onclick = () => {
+    if (mode.value === 'rehearse') { revealed = !revealed; showVerse(); return; }
     if (active) { stop(); return; }
     last = 0;
     position = scroller.scrollTop;

@@ -25,7 +25,7 @@ Os textos de demonstração são fictícios e removíveis no Perfil. Uma ediçã
 
 ## Dados e privacidade
 
-Os poemas residem no IndexedDB da origem atual. O buffer de recuperação de edição usa armazenamento local no mesmo navegador. A sincronização de poemas é opcional e manual por meio do Supabase. Limpar os dados do site pode apagar o acervo, as preferências, os repertórios e os rascunhos pendentes. Exporte cópias pelo Perfil e guarde-as em local privado. Trocar de domínio ou de porta exige exportar e importar para acessar o acervo na nova origem.
+Os poemas residem no IndexedDB da origem atual. O buffer de recuperação de edição usa armazenamento local no mesmo navegador. A sincronização de poemas com o Supabase se torna automática após ativar o backup no Perfil. Limpar os dados do site pode apagar o acervo, as preferências, os repertórios e os rascunhos pendentes. Exporte cópias pelo Perfil e guarde-as em local privado. Trocar de domínio ou de porta exige exportar e importar para acessar o acervo na nova origem.
 
 ## Testes
 
@@ -40,6 +40,7 @@ Os testes usam DOM e IndexedDB simulados, executam GSAP em DOM simulado e fazem 
 
 ## Documentação
 
+- [Continuidade do projeto](docs/CONTINUIDADE.md)
 - [Configurar o Supabase](docs/SUPABASE.md)
 - [Arquitetura](docs/ARCHITECTURE.md)
 - [Design system](docs/DESIGN-SYSTEM.md)

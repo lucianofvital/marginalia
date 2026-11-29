@@ -1,6 +1,6 @@
 export const destinations = [
-  ['inicio', 'Início', 'home'], ['acervo', 'Acervo', 'archive'], ['criar', 'Criar', 'pen'],
-  ['palco', 'Palco', 'mic'], ['perfil', 'Perfil', 'user']
+  ['inicio', 'Início', 'home'], ['acervo', 'Acervo', 'archive'], ['criar', 'Escrever', 'pen'],
+  ['perfil', 'Perfil', 'user']
 ];
 export function route() {
   const [page = 'inicio', encoded = ''] = location.hash.slice(1).split('/');

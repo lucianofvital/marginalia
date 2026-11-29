@@ -1,9 +1,10 @@
+import { bindWritingTools } from './writing-tools.js';
 import { newPoem, poems, statuses } from '../data.js';
 import { date, empty, esc, header, options } from '../ui.js';
 const draftKey = 'marginalia-editor';
-export function editor(root, { id, poem, mutate, notify }) {
+export function editor(root, { id, poem, records, mutate, notify }) {
   if (id && (!poem || poem.deletedAt)) { root.innerHTML = empty('Poema indisponível.'); return; }
-  if (poem?.archiveLocked) {
+  if (poem?.archiveLocked || poem?.status === 'finished') {
     root.innerHTML = `<p class="empty">Este poema está no Arquivo autoral. <a href="#ler/${encodeURIComponent(poem.id)}">Abra o original para criar uma nova versão.</a></p>`;
     return;
   }
@@ -17,12 +18,18 @@ export function editor(root, { id, poem, mutate, notify }) {
       <div class="editor-fields"><label for="poem-title" class="sr">Título do poema</label><input id="poem-title" name="title" class="poem-title" placeholder="Título do poema" autocomplete="off">
       <label for="poem-content" class="sr">Versos</label><textarea name="content" id="poem-content" placeholder="Comece por onde a palavra pede." spellcheck="false" autocorrect="off" autocapitalize="off"></textarea></div>
       <div class="editor-details">
-      <label>Estado<select name="status">${options(statuses, record.status)}</select></label>
+      <label>Estado<select name="status">${options(Object.fromEntries(Object.entries(statuses).filter(([key]) => key !== 'finished')), record.status)}</select></label>
       <label>Categoria<input name="category" value="${esc(record.category)}" autocomplete="off"></label>
-      <label>Tags, separadas por vírgula<input name="tags" value="${esc(record.tags.join(', '))}" autocomplete="off"></label>
+      <label>Sentimentos e tags, separados por vírgula<input name="tags" placeholder="saudade, raiva, pertencimento" value="${esc(record.tags.join(', '))}" autocomplete="off"></label>
       </div>
-      <div class="editor-bar"><div><span id="counts"></span><span id="save-state" aria-live="polite"></span></div><div class="actions"><a id="read-link" class="secondary" hidden>Ler poema</a><button class="primary" type="submit">Salvar</button></div></div>
+      <div class="editor-bar"><div><span id="counts"></span><span id="save-state" aria-live="polite"></span></div><div class="actions"><a id="read-link" class="secondary" hidden>Ler poema</a><button class="primary" type="submit">Salvar</button><button class="secondary" type="button" id="finalize">Finalizar poema</button></div></div>
     </form>
+    <details class="settings-block" id="capture-tools"><summary>Escrever em blocos</summary>
+    <div id="capture-blocks" class="capture-blocks"></div>
+    <form id="capture-fragment" class="repertoire-form"><label>Verso ou ideia<textarea id="fragment-input" rows="3" required placeholder="Guarde um trecho para usar depois"></textarea></label><button class="primary">Guardar fragmento</button></form></details>
+    <details class="settings-block"><summary>Banco de fragmentos</summary><div id="fragment-bank"></div></details>
+    <details class="settings-block"><summary>Juntar ideias de rascunhos</summary><p class="muted">Selecione um trecho ou insira o texto todo.</p><div id="draft-bank"></div></details>
+    <details class="settings-block"><summary>Sugestões de rimas</summary><form id="rhyme-form" class="repertoire-form"><label>Palavra<input name="word" required></label><button class="secondary">Buscar rimas</button></form><p id="rhyme-output" role="status"></p></details>
     <details id="versions"><summary>Histórico de versões</summary><div id="history"></div></details>`;
   const form = root.querySelector('form');
   form.elements.title.value = record.title;
@@ -46,20 +53,23 @@ export function editor(root, { id, poem, mutate, notify }) {
     readLink.hidden = !persisted;
     saveState.textContent = dirty ? 'Alterações pendentes' : persisted ? 'Salvo neste dispositivo' : '';
   }
-  function save(force = false) {
+  function save(force = false, finish = false) {
     clearTimeout(timer);
-    if (!dirty && !force) return pending;
+    if (record.archiveLocked || !dirty && !force) return pending;
     const current = fields();
     if (!persisted && !current.title.trim() && !current.content.trim()) {
       if (force) notify('Escreva um título ou verso para salvar.');
       return pending;
     }
+    if (finish) Object.assign(current, { status: 'finished', archiveLocked: true });
     const number = revision;
     saveState.textContent = 'Salvando…';
     pending = pending.then(async () => {
       const saved = await mutate(record, { ...current, excerpt: current.content.slice(0, 180), ...(record.demo ? { demo: false } : {}) }, force ? 'Poema salvo.' : '', true);
       if (!saved) { saveState.textContent = 'Falha ao salvar'; return; }
       record = saved;
+      try { localStorage.setItem('marginalia-last-edit', saved.id); } catch {}
+      if (finish) { dirty = false; localStorage.removeItem(key); location.hash = 'ler/' + saved.id; return; }
       persisted = true;
       if (!id && key === draftKey && form.isConnected && location.hash === '#criar') {
         localStorage.removeItem(key);
@@ -78,7 +88,7 @@ export function editor(root, { id, poem, mutate, notify }) {
   function change() {
     revision++;
     dirty = true;
-    localStorage.setItem(key, JSON.stringify({ id: record.id, ...fields() }));
+    try { localStorage.setItem(key, JSON.stringify({ id: record.id, ...fields() })); } catch { /* IndexedDB still receives the scheduled save. */ }
     update();
     clearTimeout(timer);
     timer = setTimeout(save, 750);
@@ -101,6 +111,12 @@ export function editor(root, { id, poem, mutate, notify }) {
       history.append(button);
     }
   }
+  bindWritingTools(root, { record, records, mutate, notify, form, change });
+  root.querySelector('#finalize').onclick = async event => {
+    if (!confirm('Finalizar este poema? Para alterar o texto depois, você poderá criar uma cópia.')) return;
+    form.inert = true;
+    try { await save(true, true); } finally { form.inert = false; }
+  };
   form.oninput = change;
   form.onsubmit = event => { event.preventDefault(); save(true); };
   root.querySelector('#versions').ontoggle = event => {

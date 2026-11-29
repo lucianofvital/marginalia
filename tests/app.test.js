@@ -81,6 +81,11 @@ test('criação, edição, releitura, busca, favoritos, lixeira e palco pelas ro
     await open('#ler/' + poemId, '.reader');
     assert.equal($('.poetry').textContent, edited);
     assert.match($('.tags').textContent, /#memória/);
+    await open('#ensaio/' + poemId, '.live-stage:not([hidden])');
+    assert.match($('.stage-verses').textContent, /oculto/);
+    $('#stage-play').click();
+    assert.equal($('.stage-verses').textContent, edited.split('\n')[0]);
+    await open('#perfil', '#cloud-panel');
     await open('#palco/' + poemId, '.live-stage:not([hidden])');
     assert.equal($('.stage-verses').textContent, edited);
     $('#stage-mode').value = 'verse';
@@ -116,6 +121,17 @@ test('criação, edição, releitura, busca, favoritos, lixeira e palco pelas ro
     assert.equal($('.reader img'), null);
     await backup.restore(data, true);
     assert.equal((await poems.all()).some(item => item.id === added.id), false);
+    await open('#criar/' + poemId, '#finalize');
+    input('#fragment-input', 'Uma ideia para amanhã.');
+    $('#capture-fragment').requestSubmit();
+    await wait(() => $('#fragment-bank').textContent.includes('Uma ideia para amanhã.'));
+    $('#finalize').click();
+    await wait(() => $('#copy-poem'));
+    assert.equal($('.poetry').textContent, edited);
+    assert.equal($('#publication').hidden, false);
+    assert.equal((await poems.all()).find(poem => poem.id === poemId).archiveLocked, true);
+    await open('#criar/' + poemId, '.empty');
+    assert.match($('.empty').textContent, /Arquivo autoral/);
     assert.deepEqual(errors, []);
   } finally {
     dom.window.close();
