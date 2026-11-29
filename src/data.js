@@ -166,7 +166,6 @@ export const setlists = {
 };
 
 export const cloudState = {
-  owner: () => transact(['settings'], 'readonly', store => store('settings').get('cloud-owner')),
   async bind(identity) {
     let allowed = false;
     await transact(['settings'], 'readwrite', store => {

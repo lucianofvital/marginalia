@@ -12,19 +12,14 @@ export function profile(root, { preferences, changeSettings, notify, reload }) {
     </div></section>
     <section class="settings-block"><h2>Acervo e backup</h2><p>Seus textos ficam neste navegador. Você pode sincronizar os poemas com sua conta do Supabase e guardar uma cópia do acervo em JSON.</p>
     <div class="actions"><button class="primary" id="export-backup">Exportar JSON</button><button class="secondary" id="import-backup">Importar JSON</button><button class="text-button" id="replace-backup">Restaurar cópia</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div></section>
-    <details class="settings-block" id="cloud-panel"><summary>Sincronização com Supabase</summary>
+    <details class="settings-block" id="cloud-panel"><summary>Sincronização do acervo</summary>
     <p>Sincronize os poemas, favoritos e a lixeira. Repertórios, preferências e histórico de versões ficam neste navegador.</p>
-    <form id="cloud-project" class="repertoire-form">
-      <label>Project URL<input type="url" name="url" placeholder="https://seu-projeto.supabase.co" required></label>
-      <label>Publishable key<input name="apiKey" placeholder="sb_publishable_…" autocomplete="off" required></label>
-      <button class="secondary" type="submit">Salvar conexão</button>
-    </form>
     <form id="cloud-auth" class="repertoire-form" hidden>
       <label>E-mail<input name="email" type="email" autocomplete="username" required></label>
       <label>Senha<input name="password" type="password" autocomplete="current-password" required></label>
-      <button class="secondary" type="submit">Entrar no Supabase</button>
+      <button class="secondary" type="submit">Entrar</button>
     </form>
-    <div class="actions"><button class="primary" id="cloud-sync" hidden>Sincronizar poemas</button><button class="secondary" id="cloud-logout" hidden>Sair do Supabase</button></div>
+    <div class="actions"><button class="primary" id="cloud-sync" hidden>Sincronizar poemas</button><button class="secondary" id="cloud-logout" hidden>Sair da conta</button></div>
     <p id="cloud-status" role="status"></p><ul id="cloud-conflicts"></ul></details>
     <section class="settings-block"><h2>Importar poemas TXT</h2><p>Escolha um ZIP. As pastas Poemas completos e Poemas em construção classificam a importação. Os demais entram como rascunhos para classificar.</p>
     <button class="primary" id="import-txt">Selecionar ZIP</button><input type="file" id="zip-file" accept=".zip,application/zip" hidden><div id="zip-review" hidden></div></section>

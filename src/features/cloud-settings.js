@@ -1,21 +1,20 @@
-import { cloudClient, readCloudConfig, saveCloudConfig, syncPoems } from '../cloud.js';
+import { cloudClient, syncPoems } from '../cloud.js';
+import { cloudConfig as config } from '../cloud-config.js';
 
 export function bindCloud(root) {
   const panel = root.querySelector('#cloud-panel');
-  const project = panel.querySelector('#cloud-project');
   const auth = panel.querySelector('#cloud-auth');
   const status = panel.querySelector('#cloud-status');
   const sync = panel.querySelector('#cloud-sync');
   const logout = panel.querySelector('#cloud-logout');
   const conflicts = panel.querySelector('#cloud-conflicts');
-  let config = readCloudConfig();
   let active = false;
 
   function session(user) {
-    auth.hidden = !config || Boolean(user);
+    auth.hidden = Boolean(user);
     sync.hidden = logout.hidden = !user;
     status.textContent = user ? 'Conta conectada. A sincronização começa ao clicar no botão.' :
-      config ? 'Entre com o usuário que você criou no Supabase.' : 'Configure seu projeto para conectar uma conta.';
+      'Entre com o e-mail e a senha da sua conta.';
   }
 
   async function run(job) {
@@ -31,28 +30,18 @@ export function bindCloud(root) {
     }
   }
 
-  if (config) {
-    project.elements.url.value = config.url;
-    project.elements.apiKey.value = config.apiKey;
-    auth.hidden = false;
+  if (!config.url || !config.apiKey) {
+    status.textContent = 'A sincronização ainda não está disponível. Seu acervo continua neste dispositivo.';
+    return;
   }
-  let initialized = false;
+
   panel.ontoggle = () => {
-    if (!panel.open || initialized || !config) return;
-    initialized = true;
+    if (!panel.open) return;
     run(async () => {
       const client = await cloudClient(config);
-      const { data } = await client.auth.getSession();
-      session(data.session?.user);
-    });
-  };
-  project.onsubmit = event => {
-    event.preventDefault();
-    run(async () => {
-      config = await saveCloudConfig(project.elements.url.value, project.elements.apiKey.value);
-      const client = await cloudClient(config);
-      const { data } = await client.auth.getSession();
-      session(data.session?.user);
+      const { data, error } = await client.auth.getSession();
+      if (error && error.name !== 'AuthSessionMissingError') throw new Error('Não foi possível verificar a sessão. Tente abrir o painel novamente.');
+      session(data?.session?.user);
     });
   };
   auth.onsubmit = event => {

@@ -1,6 +1,7 @@
 const essentials = [
   "./index.html",
   "./src/cloud.js",
+  "./src/cloud-config.js",
   "./src/features/cloud-settings.js",
   "./assets/vendor/supabase.min.js",
   "./src/import-poems.js",
@@ -38,7 +39,7 @@ const essentials = [
 
 const base = new URL(self.registration.scope);
 const prefix = `marginalia:${base.pathname}:`;
-const cacheName = prefix + 'v3';
+const cacheName = prefix + 'v4';
 const shell = new URL('index.html', base).href;
 const urls = new Set(essentials.map(path => new URL(path, base).href));
 

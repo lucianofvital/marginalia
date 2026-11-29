@@ -1,27 +1,8 @@
 import { cloudState, newPoem, poems, statuses } from './data.js';
 
-const key = 'marginalia-supabase';
 const encoder = new TextEncoder();
 let sdk;
 let connection;
-
-export function readCloudConfig() {
-  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
-}
-
-export async function saveCloudConfig(url, apiKey) {
-  const project = new URL(url.trim());
-  if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(project.origin)
-      || project.pathname !== '/' || project.username || project.password || project.search || project.hash
-      || !/^sb_publishable_[A-Za-z0-9_-]+$/.test(apiKey.trim())) {
-    throw new Error('Informe a URL HTTPS do projeto e a chave sb_publishable_…');
-  }
-  const config = { url: project.origin, apiKey: apiKey.trim() };
-  const owner = await cloudState.owner();
-  if (owner && !owner.startsWith(config.url + '/')) throw new Error('Este acervo já está vinculado a outro projeto.');
-  localStorage.setItem(key, JSON.stringify(config));
-  return config;
-}
 
 export async function cloudClient(config) {
   if (!sdk) sdk = new Promise((resolve, reject) => {
