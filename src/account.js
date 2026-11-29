@@ -45,13 +45,7 @@ export async function currentAccount() {
     url.searchParams.set('error', 'callback');
     history.replaceState(null, '', url);
   }
-  const cached = cachedAccount();
-  if (!cached || !navigator.onLine) return cached;
-  try {
-    const client = await cloudClient(cloudConfig);
-    const { data, error } = await client.auth.getSession();
-    return error ? cachedAccount() : data.session?.user || null;
-  } catch { return cachedAccount(); }
+  return cachedAccount();
 }
 
 export function reloadNotebook(path = 'criar') {

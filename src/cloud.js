@@ -59,9 +59,9 @@ export function syncDirection(local, remote, baseline) {
   return 'conflict';
 }
 
-export async function syncPoems(client, url, repository = poems, state = cloudState, { pushOnly = false } = {}) {
+export async function syncPoems(client, url, repository = poems, state = cloudState, { pushOnly = false, deferPull } = {}) {
   const { data: auth, error: authError } = await client.auth.getUser();
-  if (authError || !auth?.user) throw new Error('Entre na sua conta do Supabase para sincronizar.');
+  if (authError || !auth?.user) throw new Error('Entre novamente na sua conta para salvar seus poemas online.');
   const owner = auth.user.id;
   if (notebookUserId() && notebookUserId() !== owner) throw new Error('A sessão mudou. Reabra o caderno antes de sincronizar.');
   const identity = url + '/' + owner;
@@ -70,12 +70,12 @@ export async function syncPoems(client, url, repository = poems, state = cloudSt
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await client.from('poems').select('*').eq('owner_id', owner)
       .order('id').range(offset, offset + pageSize - 1);
-    if (error) throw new Error('Não foi possível ler a tabela poems. Verifique a configuração do Supabase.');
+    if (error) throw new Error('Não foi possível buscar os poemas da sua conta. Tente novamente em instantes.');
     for (const row of data) remote.set(row.id, row);
     if (data.length < pageSize) break;
   }
 
-  if (!await state.bind(identity)) throw new Error('Este acervo já está vinculado a outra conta. Use um perfil de navegador separado.');
+  if (!await state.bind(identity)) throw new Error('Este caderno está ligado a outra conta. Entre com a conta que você usava antes.');
 
   const local = new Map((await repository.all()).filter(poem => !poem.demo).map(poem => [poem.id, poem]));
   const result = { sent: 0, received: 0, conflicts: [], failed: 0, deferred: 0 };
@@ -93,7 +93,7 @@ export async function syncPoems(client, url, repository = poems, state = cloudSt
       continue;
     }
     if (action === 'pull') {
-      if (pushOnly) { result.deferred++; continue; }
+      if (pushOnly || deferPull?.(id)) { result.deferred++; continue; }
       if (!await repository.applyCloud(theirs, mine)) {
         result.conflicts.push({ id, title, stale: true });
         continue;

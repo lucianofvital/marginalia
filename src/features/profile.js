@@ -10,8 +10,11 @@ export function profile(root, { preferences, changeSettings, notify, reload, ref
     : '<p>Seu caderno de visitante fica neste dispositivo.</p><a class="primary" href="#entrar">Entrar</a>'}
     <p id="cloud-status" role="status"></p><ul id="cloud-conflicts"></ul></section>
     <details class="settings-block profile-tools" id="profile-files"><summary>Importar e exportar</summary>
-    <div class="actions"><button class="primary" id="import-txt">Importar ZIP</button><button class="secondary" id="export-backup">Exportar JSON</button><button class="secondary" id="import-backup">Importar JSON</button><button class="text-button" id="replace-backup">Restaurar cópia</button></div>
+    <div class="actions"><button class="primary" id="import-txt">Importar ZIP</button><button class="secondary" id="export-backup">Baixar cópia do caderno</button><button class="secondary" id="import-backup">Importar cópia</button><button class="text-button" id="replace-backup">Restaurar cópia</button></div>
     <input type="file" id="zip-file" accept=".zip,application/zip" hidden><div id="zip-review" hidden></div>
+    <p class="muted">Guarde uma cópia fora do navegador. As artes do Estúdio podem ser baixadas no próprio Estúdio.</p>
+    <button class="text-button" id="keep-storage" type="button" hidden>Pedir ao navegador para manter meus dados</button>
+    <p id="keep-storage-status" role="status"></p>
     <input id="backup-file" type="file" accept=".json,application/json" hidden>
     ${account ? '<button class="secondary" id="copy-guest" hidden>Trazer poemas de visitante</button>' : ''}
     </details>
@@ -28,6 +31,21 @@ export function profile(root, { preferences, changeSettings, notify, reload, ref
     try { download(`marginalia-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await backup.export(), null, 2), 'application/json'); }
     catch { notify('Não foi possível exportar o acervo.'); }
   };
+  const keep = $('#keep-storage');
+  if (navigator.storage?.persist) {
+    const status = $('#keep-storage-status');
+    keep.hidden = false;
+    keep.onclick = async () => {
+      keep.disabled = true;
+      try {
+        status.textContent = await navigator.storage.persist()
+          ? 'O navegador vai manter os dados ao liberar espaço. Se você apagar os dados do site, eles ainda podem ser perdidos.'
+          : 'O navegador não garantiu essa proteção. Você pode baixar uma cópia do caderno.';
+      } catch {
+        status.textContent = 'Não foi possível pedir essa proteção. Você pode baixar uma cópia do caderno.';
+      } finally { keep.disabled = false; }
+    };
+  }
   const input = $('#backup-file');
   let replace = false;
   $('#import-backup').onclick = () => { replace = false; input.click(); };

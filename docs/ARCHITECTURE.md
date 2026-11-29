@@ -7,7 +7,7 @@
 - `src/router.js` lê o hash e define os cinco destinos principais.
 - `src/features/` contém as telas de feed, catálogo, leitura, estúdio, palco, expressão e perfil.
 - `src/ui.js` contém componentes pequenos, escape de HTML e geração de arquivos locais. O texto integral é inserido por `textContent`.
-- `src/data.js` expõe repositórios de poemas, versões, repertórios, configurações e backup. As telas manipulam os registros por essas operações. Um adaptador remoto pode preservar a interface dos repositórios.
+- `src/data.js` expõe repositórios de poemas, versões, repertórios, configurações e backup. As telas manipulam os registros por essas operações. O caderno da conta conhecida abre com dados locais. A reconciliação de poemas roda em src/cloud-automation.js e src/cloud.js após a abertura, com revisão remota e comparação com a última versão em comum.
 - `src/backup.js` valida o contrato do arquivo restaurado antes da transação.
 - `src/motion.js` e `src/presets/` contêm os ciclos de vida de animação.
 - `sw.js` cuida do cache de recursos publicados. Poemas e backups não passam pelo Service Worker.

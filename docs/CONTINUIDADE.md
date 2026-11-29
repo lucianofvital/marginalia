@@ -60,4 +60,13 @@ Areia e Noite ampliam as opções do tema. No Estúdio, a escolha de fundo, desf
 
 ## Abertura do caderno, preparação para convidados e instalação
 
-A rota inicial abre Escrever. A conta aparece no cabeçalho, e a informação sobre armazenamento essencial tem aviso dispensável e uma página própria. O atalho Instalar abre um modal com instruções para iOS, Android e computador, além do prompt nativo quando o navegador o oferece. Os documentos principais têm política de conteúdo e de referência. O piloto com contas novas depende de verificar entrega de e-mail e redirecionamento do Supabase. Não há telemetria na aplicação.
+A rota inicial abre Escrever. A conta aparece no cabeçalho, e a informação sobre armazenamento essencial tem aviso dispensável e uma página própria. Após salvar um novo poema, o editor pode mostrar um convite dispensável. Como instalar abre instruções para iOS, Android e computador. Os documentos principais têm política de conteúdo e de referência. O piloto com contas novas depende de verificar entrega de e-mail e redirecionamento do Supabase. Não há telemetria na aplicação.
+
+
+## Marginalia 2.0 — primeiro incremento da fundação
+
+O acesso comum abre o caderno local da conta já conhecida sem aguardar a rede. Os links de confirmação e de troca de senha ainda passam pela validação. Antes de enviar poemas, a sincronização confirma a conta com o serviço. Falhas temporárias voltam a ser tentadas em 3 segundos, com espera crescente até 60 segundos. A sincronização também volta quando o aplicativo fica visível ou a conexão retorna. Mudanças locais já estão no IndexedDB e serão encontradas pela próxima comparação, inclusive após fechar o app.
+
+A página de privacidade explica visitante, conta, publicação, cópia do caderno e suporte em linguagem comum. No Perfil, o navegador pode receber um pedido para preservar os dados ao liberar espaço. O arquivo do Perfil inclui poemas, versões, repertórios e preferências. Baixe as artes no próprio Estúdio.
+
+A revisão das regras SQL versionadas confirmou que a leitura e escrita de poemas exigem o dono e que publicação usa tabela e regras separadas. A configuração real do serviço, a entrega de e-mails, a troca entre dois aparelhos autenticados e a exclusão assistida de conta continuam pendentes. Este incremento dispensa migração SQL e dependências novas. A sincronização compara versões em conflito no Perfil e preserva os dois textos. Escolher ou combinar versões pela interface ainda está pendente.

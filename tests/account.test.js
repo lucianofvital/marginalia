@@ -16,13 +16,15 @@ test('o retorno PKCE de recuperação abre a nova senha e remove o código da UR
       return { data: { session: { user }, redirectType: 'PASSWORD_RECOVERY' } };
     } } }) };
     window.document.head.append = script => script.onload();
-    const { currentAccount, isRecovering, clearRecovery } = await import('../src/account.js');
+    const { currentAccount, isRecovering, clearRecovery, sessionKey } = await import('../src/account.js');
     assert.deepEqual(await currentAccount(), user);
     assert.equal(window.location.hash, '#entrar/nova-senha');
     assert.equal(window.location.search, '');
     assert.equal(isRecovering(), true);
     clearRecovery();
     assert.equal(isRecovering(), false);
+    window.localStorage.setItem(sessionKey, JSON.stringify({ access_token: 'local-fixture', user }));
+    await assert.doesNotReject(async () => assert.deepEqual(await currentAccount(), user));
   } finally {
     window.close();
     for (const [key, descriptor] of Object.entries(previous)) {

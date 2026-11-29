@@ -3,7 +3,7 @@ import { setupInstall, setupPrivacyNotice } from './install.js';
 import { cloudConfig } from './cloud-config.js';
 import { currentAccount, cachedAccount, sessionKey, reloadNotebook } from './account.js';
 import { login } from './features/login.js';
-import { cloudEnabled, scheduleCloud } from './cloud-automation.js';
+import { cloudEnabled, setupCloudSync } from './cloud-automation.js';
 import { poems, settings, settingsDefault, themes, useNotebook, notebookUserId } from './data.js';
 import { home, archive, reader } from './features/library.js';
 import { editor } from './features/editor.js';
@@ -46,7 +46,7 @@ async function mutate(poem, fields, message, version) {
     const record = await poems.save(poem, fields, version);
     notify(message);
     if (!('lastOpenedAt' in fields) || version) {
-      if (cloudEnabled() && navigator.onLine) document.querySelector('#connection').textContent = 'SALVO NO DISPOSITIVO';
+      if (cloudEnabled() && navigator.onLine) document.querySelector('#connection').textContent = 'Salvo neste dispositivo';
       queueCloud();
     }
     return record;
@@ -106,24 +106,25 @@ function render(keepScroll = false) {
   return renderQueue;
 }
 async function reload() { preferences = await settings.get(); applySettings(); await render(true); }
-function refreshCloud(result) {
+function refreshCloud(result, phase) {
   if (!navigator.onLine) return;
-  if (!result || result.failed || result.conflicts.length || result.deferred) {
-    document.querySelector('#connection').textContent = 'PENDENTE NA NUVEM';
-  } else {
-    document.querySelector('#connection').textContent = 'ÚLTIMO BACKUP CONCLUÍDO';
-  }
+  const status = document.querySelector('#connection');
+  if (phase === 'syncing') status.textContent = 'Salvando na conta…';
+  else if (result?.conflicts.length) status.textContent = 'Há versões para comparar no Perfil';
+  else if (!result || result.failed || result.deferred) status.textContent = 'Atualização da conta pendente';
+  else status.textContent = 'Poemas atualizados na conta';
   if (result?.received && ['inicio', 'acervo', 'ler'].includes(route().page)) render(true);
 }
-function queueCloud() {
-  scheduleCloud(refreshCloud);
-}
+const queueCloud = setupCloudSync(refreshCloud);
 function connection() {
-  document.querySelector('#connection').textContent = navigator.onLine ? 'Salvo neste dispositivo' : 'Sem conexão';
+  document.querySelector('#connection').textContent = navigator.onLine
+    ? 'Salvo neste dispositivo' : 'Sem internet · salvo neste dispositivo';
 }
-window.addEventListener('online', () => { connection(); queueCloud(); });
+window.addEventListener('online', () => { connection(); queueCloud(true); });
 window.addEventListener('offline', connection);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) queueCloud(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) queueCloud(true); });
+window.addEventListener('pageshow', () => queueCloud(true));
+window.setInterval(() => queueCloud(), 60000);
 window.addEventListener('hashchange', () => { if (location.hash !== '#main') render().then(queueCloud); });
 document.querySelector('.skip').onclick = event => { event.preventDefault(); root.focus(); };
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => {

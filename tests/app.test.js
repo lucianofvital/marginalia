@@ -53,7 +53,9 @@ test('criação, edição, releitura, busca, favoritos, lixeira e palco pelas ro
     $('#privacy-ok').click();
     assert.equal($('#privacy-note').hidden, true);
     await open('#privacidade', '.privacy-page');
-    assert.match($('.privacy-page').textContent, /Cookies e armazenamento/);
+    assert.match($('.privacy-page').textContent, /O que o navegador guarda/);
+    assert.match($('.privacy-page').textContent, /Baixar cópia do caderno/);
+    assert.doesNotMatch($('.privacy-page').textContent, /Supabase|GitHub Pages|JSON/);
     assert.equal($('#account-label').textContent, 'Visitante');
     assert.equal($('#account-entry').getAttribute('href'), '#entrar');
     await open('#entrar', '#login-status');

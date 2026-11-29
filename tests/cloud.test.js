@@ -66,5 +66,5 @@ test('primeira sincronização envia autoria, recebe alterações e preserva as 
   assert.equal(conflict.remote.content, 'Mudança remota posterior');
   assert.equal(rows.get(poem.id).content, 'Mudança remota posterior');
   assert.equal((await poems.all()).find(item => item.id === poem.id).content, 'Mudança local posterior');
-  await assert.rejects(syncPoems(client, 'https://different.supabase.co'), /vinculado/);
+  await assert.rejects(syncPoems(client, 'https://different.supabase.co'), /ligado a outra conta/);
 });

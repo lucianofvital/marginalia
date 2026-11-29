@@ -1,14 +1,16 @@
-# Roadmap
+# Marginalia 2.0
 
 | Fase | Situação |
 | --- | --- |
-| 1. Fundação | SPA, feed, IndexedDB, catálogo, criação, edição, favoritos, lixeira e busca implementados. Fluxos testados com DOM e IndexedDB simulados |
-| 2. Experiência autoral | Leitura editorial, recuperação de versões, regras contextuais e GSAP Flip implementados. Continuidade visual pendente de inspeção em navegador |
-| 3. Palco e expressão | Repertórios locais, leitura por verso, rolagem automática e três presets implementados. Controles dos presets testados em DOM simulado. Wake Lock e tela cheia dependem de validação em dispositivo |
-| 4. Confiabilidade | Manifesto, cache versionado, backup e recuperação implementados. HTTP e respostas do cache testados. Faltam prévia visual, instalação móvel e ensaio offline real sobre HTTPS |
+| 1. Fundação | Em andamento. Abertura local, retentativas de sincronização, pedido de preservação de dados e privacidade em linguagem simples implementados. |
+| 2. Experiência | Editor com foco, salvamento automático, histórico e temas existentes. Personalização de leitura, comparação de versões e ferramentas de revisão a ampliar. |
+| 3. Laboratório de palavras | Rimas fonéticas offline já integradas ao editor. Área independente, filtros e vocabulário pessoal pendentes. |
+| 4. Palco | Repertórios, ensaio por verso e rolagem automática existentes. Cronômetro de slam e marcações pendentes. |
+| 5. Voz | Gravação e edição de recitações pendentes. |
+| 6. Estúdio | Peças e carrosséis com exportação existem. Camadas, produção editorial e videopoesia pendentes. |
+| 7. Publicação | Publicação explícita do autor já existe. Perfis públicos para outros autores e ferramentas indexáveis pendentes. |
+| 8. Validação | Revisão para beta público pendente. |
 
-## Próximo incremento
+## Verificação da fundação
 
-Validar o percurso completo em Chromium e Safari móvel, começando pela abertura a 320 px, criação com teclado virtual e releitura após fechar o app. Em seguida, instalar por HTTPS e simular uma apresentação sem rede com repertório, troca de poema, tela cheia e Wake Lock. Verificar o contraste nos dois temas e o percurso com teclado e leitor de tela. Retestar a restauração a partir de um perfil de navegador limpo.
-
-Depois desse ensaio, avaliar ordenação explícita de repertórios e perfis configuráveis. Sincronização remota e publicação de poemas pertencem a uma etapa posterior.
+Os testes cobrem isolamento local de cadernos, restauração, histórico e comparação de conflitos com serviços simulados. Antes de concluir a fundação, verificar o ambiente de produção com contas de teste em dois aparelhos, as políticas de acesso efetivas, entrega de e-mail, retomada no Safari móvel e o fluxo de exclusão de conta. Ampliar a resolução de conflitos com controle de revisão e avaliar sincronização de repertórios, preferências e arquivos separadamente. A sincronização atual reconcilia poemas persistidos com a conta, incluindo favoritos, tags e lixeira. Comparar todo o acervo a cada tentativa é uma limitação para bibliotecas grandes. Avaliar fila incremental e medir seu desempenho.
