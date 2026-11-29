@@ -1,6 +1,6 @@
 import { bindWritingTools } from './writing-tools.js';
 import { newPoem, notebookKey, poems, statuses } from '../data.js';
-import { date, empty, esc, options } from '../ui.js';
+import { date, download, empty, esc, options } from '../ui.js';
 export function editor(root, { id, poem, records, mutate, notify, inviteInstall }) {
   if (id && (!poem || poem.deletedAt)) { root.innerHTML = empty('Poema indisponível.'); return; }
   if (poem?.archiveLocked || poem?.status === 'finished') {
@@ -18,7 +18,7 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
     <form class="editor" id="writing">
       <div class="editor-fields"><label for="poem-title" class="sr">Título do poema</label><input id="poem-title" name="title" class="poem-title" placeholder="Título do poema" autocomplete="off">
       <label for="poem-content" class="sr">Versos</label><textarea name="content" id="poem-content" placeholder="Escreva seu primeiro verso…" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea></div>
-      <div class="editor-bar"><div><span id="counts"></span><span id="save-state" aria-live="polite"></span></div><div class="actions"><a id="read-link" class="text-button" hidden>Ler poema</a><button class="primary" type="submit">Salvar</button></div></div>
+      <div class="editor-bar"><div><span id="counts"></span><span id="reading-time"></span><span id="save-state" aria-live="polite"></span></div><div class="actions"><a id="read-link" class="text-button" hidden>Ler poema</a><button class="primary" type="submit">Salvar</button></div></div>
       <details class="editor-options"><summary>Detalhes do poema</summary><div class="editor-details">
       <label>Estado<select name="status">${options(Object.fromEntries(Object.entries(statuses).filter(([key]) => key !== 'finished')), record.status)}</select></label>
       <label>Categoria<input name="category" value="${esc(record.category)}" autocomplete="off"></label>
@@ -27,12 +27,18 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
     </form>
     <div class="install-slot"></div>
     <details class="writing-tools"><summary>Ferramentas de escrita</summary>
+    <details class="settings-block"><summary>Revisar texto</summary>
+      <form id="find-verses" class="repertoire-form"><label>Buscar no poema<input name="find" required></label><label>Substituir por<input name="replace"></label>
+      <div class="actions"><button class="secondary">Buscar próximo</button><button class="secondary" id="replace-verse" type="button">Substituir trecho</button></div>
+      <p id="find-status" role="status"></p></form>
+      <div class="actions"><button class="secondary" id="export-txt" type="button">Baixar TXT</button><button class="secondary" id="export-md" type="button">Baixar Markdown</button><button class="secondary" id="print-poem" type="button">Imprimir ou salvar PDF</button></div>
+    </details>
     <details class="settings-block" id="capture-tools"><summary>Escrever em blocos</summary>
     <div id="capture-blocks" class="capture-blocks"></div>
     <form id="capture-fragment" class="repertoire-form"><label>Verso ou ideia<textarea id="fragment-input" rows="3" required placeholder="Guarde um trecho para usar depois"></textarea></label><button class="primary">Guardar fragmento</button></form></details>
-    <details class="settings-block"><summary>Banco de fragmentos</summary><div id="fragment-bank"></div></details>
+    <details class="settings-block"><summary>Banco de fragmentos</summary><label>Buscar fragmentos <input id="fragment-search" type="search"></label><div id="fragment-bank"></div></details>
     <details class="settings-block"><summary>Juntar ideias de rascunhos</summary><p class="muted">Selecione um trecho ou insira o texto todo.</p><div id="draft-bank"></div></details>
-    <details class="settings-block" id="rhyme-panel"><summary>Laboratório de rimas</summary><form id="rhyme-form" class="repertoire-form"><label>Palavra<input name="word" required></label><button class="secondary">Buscar rimas</button></form><div id="rhyme-output" aria-live="polite"></div></details>
+    <details class="settings-block" id="rhyme-panel"><summary>Laboratório de rimas</summary><a class="back" href="#palavras">Abrir laboratório de palavras</a><form id="rhyme-form" class="repertoire-form"><label>Palavra<input name="word" required></label><button class="secondary">Buscar rimas</button></form><div id="rhyme-output" aria-live="polite"></div></details>
     <details id="versions"><summary>Histórico de versões</summary><div id="history"></div></details>
     </details></section>`;
   const form = root.querySelector('form');
@@ -58,7 +64,11 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
   }
   function update() {
     const value = form.elements.content.value;
-    root.querySelector('#counts').textContent = `${value.trim() ? value.trim().split(/\s+/).length : 0} palavras · ${value ? value.split('\n').length : 0} versos`;
+    const words = value.trim() ? value.trim().split(/\s+/).length : 0;
+    const verses = value.split(/\r?\n/).filter(line => line.trim()).length;
+    const stanzas = value.trim() ? value.trim().split(/\r?\n[ \t]*\r?\n/).filter(stanza => stanza.trim()).length : 0;
+    root.querySelector('#counts').textContent = `${words} palavras · ${verses} versos · ${stanzas} estrofes`;
+    root.querySelector('#reading-time').textContent = words ? `Leitura estimada: ${Math.max(1, Math.ceil(words / 130))} min` : '';
     readLink.href = `#ler/${record.id}`;
     readLink.hidden = !persisted;
     saveState.textContent = dirty ? 'Alterações pendentes' : persisted ? 'Salvo neste dispositivo' : 'Salvamento automático';
@@ -128,6 +138,50 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
       history.append(button);
     }
   }
+  const revisionForm = root.querySelector('#find-verses');
+  const text = form.elements.content;
+  const findStatus = root.querySelector('#find-status');
+  function findNext() {
+    const query = revisionForm.elements.find.value;
+    if (!query) { findStatus.textContent = 'Digite o trecho a procurar.'; return false; }
+    let index = text.value.indexOf(query, text.selectionEnd);
+    if (index < 0) index = text.value.indexOf(query);
+    findStatus.textContent = index < 0 ? 'Trecho não encontrado.' : 'Trecho selecionado.';
+    if (index < 0) return false;
+    text.focus();
+    text.setSelectionRange(index, index + query.length);
+    return true;
+  }
+  revisionForm.onsubmit = event => { event.preventDefault(); findNext(); };
+  root.querySelector('#replace-verse').onclick = () => {
+    const query = revisionForm.elements.find.value;
+    if (!query || text.value.slice(text.selectionStart, text.selectionEnd) !== query) {
+      findNext();
+      return;
+    }
+    text.setRangeText(revisionForm.elements.replace.value, text.selectionStart, text.selectionEnd, 'end');
+    findStatus.textContent = 'Trecho substituído.';
+    text.focus();
+    change();
+  };
+  for (const [extension, mime] of [['txt', 'text/plain'], ['md', 'text/markdown']]) {
+    root.querySelector('#export-' + extension).onclick = () => {
+      const title = form.elements.title.value.trim();
+      const name = title.replace(/[^\p{L}\p{N} ._-]/gu, '-').slice(0, 100) || 'poema';
+      download(name + '.' + extension, title ? (extension === 'md' ? '# ' : '') + title + '\n\n' + text.value : text.value, mime + ';charset=utf-8');
+    };
+  }
+  root.querySelector('#print-poem').onclick = () => {
+    const print = document.createElement('article');
+    print.className = 'poem-print';
+    const heading = document.createElement('h1');
+    heading.textContent = form.elements.title.value || 'Sem título';
+    const body = document.createElement('p');
+    body.textContent = text.value;
+    print.append(heading, body);
+    document.body.append(print);
+    try { window.print(); } finally { print.remove(); }
+  };
   bindWritingTools(root, { record, records, mutate, notify, form, change });
   root.querySelector('#finalize').onclick = async event => {
     if (!confirm('Finalizar este poema? Para alterar o texto depois, você poderá criar uma cópia.')) return;

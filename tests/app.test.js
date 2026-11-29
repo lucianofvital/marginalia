@@ -81,6 +81,7 @@ test('criação, edição, releitura, busca, favoritos, lixeira e palco pelas ro
     input('[name="tags"]', 'rua, memória, rua');
     await wait(() => location.hash.startsWith('#criar/') && !$('#read-link').hidden);
     const poemId = location.hash.split('/')[1];
+    assert.match($('#counts').textContent, /2 versos · 2 estrofes/);
     assert.equal($('.install-slot #install-invite').hidden, false);
     $('#install-dismiss').focus();
     $('#install-dismiss').click();
@@ -172,6 +173,17 @@ test('criação, edição, releitura, busca, favoritos, lixeira e palco pelas ro
     input('#poem-content', 'Outro verso de teste.');
     $('#writing').requestSubmit();
     await wait(() => $('.install-slot #install-invite:not([hidden])'));
+    await open('#palavras', '#personal-words');
+    input('#personal-words input', 'aperreio');
+    $('#personal-words').requestSubmit();
+    assert.match($('#saved-words').textContent, /aperreio/);
+    await open('#colecoes', '#collections');
+    await wait(() => !$('#collections button').disabled);
+    input('#collections [name=name]', 'Zine de teste');
+    $('#collections [name=poem]').click();
+    $('#collections').requestSubmit();
+    await wait(() => !$('#collection-export').hidden);
+    assert.match($('#collections select').selectedOptions[0].textContent, /Zine de teste/);
     assert.deepEqual(errors, []);
   } finally {
     dom.window.close();

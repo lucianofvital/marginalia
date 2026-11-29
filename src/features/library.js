@@ -1,3 +1,4 @@
+import { bindVoice } from './voice.js';
 import { bindPublication } from './publication.js';
 import { newPoem, notebookKey, searchPoems } from '../data.js';
 import { badge, card, date, demo, empty, esc, header, icon, options, title } from '../ui.js';
@@ -61,7 +62,7 @@ export function home(root, { records }) {
 export function archive(root, { records, id, mutate }) {
   const trash = id === 'lixeira';
   const groupDefault = id === 'fragmentos' ? 'fragment' : id === 'favoritos' ? 'favorite' : trash ? 'trash' : filters.group;
-  root.innerHTML = `${header('CATÁLOGO PESSOAL', 'Acervo<span>.</span>', '<details class="archive-more"><summary>Mais</summary><a class="back" href="#palco">Repertórios e Palco</a></details>')}
+  root.innerHTML = `${header('CATÁLOGO PESSOAL', 'Acervo<span>.</span>', '<details class="archive-more"><summary>Mais</summary><a class="back" href="#palco">Repertórios e Palco</a> · <a class="back" href="#palavras">Laboratório de palavras</a> · <a class="back" href="#colecoes">Coleções</a></details>')}
     <div class="archive-tools">
       <label class="search">${icon('search')}<span class="sr">Buscar poemas</span><input type="search" id="query" placeholder="Buscar título, verso ou palavra" value="${esc(filters.query)}"></label>
       <label class="archive-filter"><span class="sr">Filtrar acervo</span><select id="group">${options({ '': 'Todos os poemas', favorite: 'Favoritos', finished: 'Finalizados', working: 'Em construção', fragment: 'Fragmentos', review: 'A classificar', trash: 'Lixeira' }, groupDefault)}</select></label>
@@ -116,7 +117,9 @@ export function reader(root, { poem, mutate, notify }) {
       <details class="reader-more"><summary>Mais opções</summary><div class="actions"><a class="secondary" href="#palco/${encodeURIComponent(poem.id)}">Ler no Palco</a><a class="secondary" href="#expressao/${encodeURIComponent(poem.id)}">Expressão</a>
       <button id="export-poem" class="secondary">Baixar TXT</button><button id="delete-poem" class="text-button">Mover para lixeira</button></div></details>
     ${!poem.demo && poem.status === 'finished' ? '<details id="publication"><summary>Página pública</summary><p role="status"></p><div class="actions"><button class="primary" data-publish hidden>Publicar poema</button><button class="secondary" data-unpublish hidden>Retirar publicação</button><a class="back" href="./publico.html">Abrir página pública</a></div></details>' : ''}
+    <details id="voice-panel"><summary>Gravar recitação</summary><p>O áudio fica neste navegador e pode ser baixado.</p><div class="actions"><button class="secondary" id="voice-start" type="button">Gravar</button><button class="secondary" id="voice-stop" type="button" disabled>Parar gravação</button><button class="secondary" id="voice-download" type="button" hidden>Baixar áudio</button></div><audio controls hidden></audio><p role="status"></p></details>
     </article>`;
+  const cleanupVoice = bindVoice(root, poem);
   bindPublication(root, poem, notify);
   root.querySelector('.poetry').textContent = poem.content;
   const copy = root.querySelector('#copy-poem');
@@ -139,4 +142,5 @@ export function reader(root, { poem, mutate, notify }) {
     }
   };
   mutate(poem, { lastOpenedAt: new Date().toISOString() }).catch(() => notify('Não foi possível registrar a leitura.'));
+  return cleanupVoice;
 }

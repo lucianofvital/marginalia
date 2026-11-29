@@ -70,3 +70,12 @@ O acesso comum abre o caderno local da conta já conhecida sem aguardar a rede. 
 A página de privacidade explica visitante, conta, publicação, cópia do caderno e suporte em linguagem comum. No Perfil, o navegador pode receber um pedido para preservar os dados ao liberar espaço. O arquivo do Perfil inclui poemas, versões, repertórios e preferências. Baixe as artes no próprio Estúdio.
 
 A revisão das regras SQL versionadas confirmou que a leitura e escrita de poemas exigem o dono e que publicação usa tabela e regras separadas. A configuração real do serviço, a entrega de e-mails, a troca entre dois aparelhos autenticados e a exclusão assistida de conta continuam pendentes. Este incremento dispensa migração SQL e dependências novas. A sincronização compara versões em conflito no Perfil e preserva os dois textos. Escolher ou combinar versões pela interface ainda está pendente.
+
+
+## Segundo incremento da versão 2.0
+
+- Escrita ganhou contagem de estrofes, tempo aproximado de leitura, revisão de trechos, exportação TXT e Markdown e impressão pelo navegador. O Perfil permite ajustar a fonte, o tamanho e a entrelinha dos versos.
+- O Acervo dá acesso às Coleções e ao Laboratório de palavras. Uma coleção guarda referências aos poemas e pode ser baixada em TXT. Coleções entram no arquivo do caderno. O laboratório separa busca fonética de busca por letras finais e mantém palavras pessoais neste navegador. Usa a mesma base existente, com as mesmas licenças.
+- O Palco ganhou um cronômetro com aviso de 30 segundos. A leitura permite gravar, reproduzir e baixar uma recitação de até 10 minutos. O áudio fica privado neste navegador e é baixado separadamente, no formato que o navegador gravou.
+- O Estúdio pode guardar um estilo para aplicar a outra peça. A foto e o logo continuam associados à peça.
+- Verificação em Chromium com janela de 390 px e microfone simulado. A busca por terminação, coleções, cronômetro, gravação, leitura do áudio salvo e configuração do Estúdio foram exercitados sem rede após a abertura inicial. Testes automatizados cobrem as rotas e o acesso offline aos novos módulos. Sem novas dependências ou migrações do banco.

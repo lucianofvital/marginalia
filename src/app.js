@@ -19,7 +19,7 @@ const nav = document.querySelector('#nav');
 const theme = document.querySelector('#theme');
 let account;
 let notebookReady = false;
-const screens = { entrar: login, privacidade: privacy, inicio: home, acervo: archive, criar: editor, ler: reader, palco: stage, perfil: profile, expressao: expression, design: null, ensaio: (root, context) => stage(root, { ...context, rehearsal: true }) };
+const screens = { colecoes: null, palavras: null, entrar: login, privacidade: privacy, inicio: home, acervo: archive, criar: editor, ler: reader, palco: stage, perfil: profile, expressao: expression, design: null, ensaio: (root, context) => stage(root, { ...context, rehearsal: true }) };
 const positions = new Map();
 let preferences = settingsDefault;
 let clean;
@@ -57,6 +57,9 @@ async function mutate(poem, fields, message, version) {
 }
 function applySettings() {
   document.documentElement.dataset.theme = preferences.theme;
+  document.documentElement.dataset.readingFont = preferences.readingFont;
+  document.documentElement.dataset.readingSize = preferences.readingSize;
+  document.documentElement.dataset.readingSpace = preferences.readingSpace;
   motionSettings(preferences);
   theme.innerHTML = icon('sun') + (themes[preferences.theme] || themes.dark);
 }
@@ -86,15 +89,19 @@ function render(keepScroll = false) {
     await unmount?.();
     const records = await poems.all();
     if (number !== generation) return;
-    const screen = page === 'design' ? (await import('./features/design.js')).design : screens[page];
+    const screen = await ({
+      design: async () => (await import('./features/design.js')).design,
+      palavras: async () => (await import('./features/word-lab.js')).wordLab,
+      colecoes: async () => (await import('./features/collections.js')).collections
+    }[page]?.() || screens[page]);
     if (number !== generation) return;
     visibleRecords = records;
     const poem = records.find(item => item.id === id);
     clean = screen(root, { records, poem, id, preferences, changeSettings, notify, mutate, reload, refreshCloud, queueCloud, account, inviteInstall, ...movement });
     displayed = view;
-    const section = ['entrar', 'privacidade'].includes(page) ? 'perfil' : ['ler', 'expressao', 'palco', 'ensaio'].includes(page) ? 'acervo' : page;
+    const section = ['entrar', 'privacidade'].includes(page) ? 'perfil' : ['ler', 'expressao', 'palco', 'ensaio', 'palavras', 'colecoes'].includes(page) ? 'acervo' : page;
     const sectionName = destinations.find(([key]) => key === section)[1];
-    document.querySelector('#location').textContent = page === 'entrar' ? 'Conta' : page === 'privacidade' ? 'Privacidade' : sectionName;
+    document.querySelector('#location').textContent = page === 'colecoes' ? 'Coleções' : page === 'palavras' ? 'Laboratório de palavras' : page === 'entrar' ? 'Conta' : page === 'privacidade' ? 'Privacidade' : sectionName;
     document.title = document.querySelector('#location').textContent + ' — Marginalia';
     if (nav.dataset.section !== section) nav.innerHTML = destinations.map(([key, name, symbol]) => `<a class="nav-link" href="#${key}" ${section === key ? 'aria-current="page"' : ''}>${icon(symbol)}<span>${name}</span></a>`).join('');
     nav.dataset.section = section;

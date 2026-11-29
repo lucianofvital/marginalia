@@ -3,11 +3,11 @@
 | Fase | Situação |
 | --- | --- |
 | 1. Fundação | Em andamento. Abertura local, retentativas de sincronização, pedido de preservação de dados e privacidade em linguagem simples implementados. |
-| 2. Experiência | Editor com foco, salvamento automático, histórico e temas existentes. Personalização de leitura, comparação de versões e ferramentas de revisão a ampliar. |
-| 3. Laboratório de palavras | Rimas fonéticas offline já integradas ao editor. Área independente, filtros e vocabulário pessoal pendentes. |
-| 4. Palco | Repertórios, ensaio por verso e rolagem automática existentes. Cronômetro de slam e marcações pendentes. |
-| 5. Voz | Gravação e edição de recitações pendentes. |
-| 6. Estúdio | Peças e carrosséis com exportação existem. Camadas, produção editorial e videopoesia pendentes. |
+| 2. Experiência | Editor com foco, salvamento automático, histórico e temas existentes. Fonte, tamanho, entrelinha, busca e substituição, exportações e coleções implementados. Comparação visual de versões e operações em lote pendentes. |
+| 3. Laboratório de palavras | Rimas fonéticas offline já integradas ao editor. Área independente, busca escrita por terminação e banco pessoal implementados. Filtros fonéticos e demais ferramentas linguísticas pendentes. |
+| 4. Palco | Repertórios, ensaio por verso e rolagem automática existentes. Cronômetro de slam implementado. Marcações e histórico de ensaios pendentes. |
+| 5. Voz | Gravação privada por poema, reprodução e download implementados. Forma de onda, edição e múltiplas tomadas pendentes. |
+| 6. Estúdio | Peças e carrosséis com exportação existem. Estilo reutilizável implementado. Camadas, produção editorial e videopoesia pendentes. |
 | 7. Publicação | Publicação explícita do autor já existe. Perfis públicos para outros autores e ferramentas indexáveis pendentes. |
 | 8. Validação | Revisão para beta público pendente. |
 

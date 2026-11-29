@@ -29,6 +29,11 @@ export function stage(root, { records, id, notify, rehearsal }) {
         <label>Velocidade<input id="stage-speed" type="range" min="10" max="180" value="42"></label>
         <label>Leitura<select id="stage-mode"><option value="full">Integral</option><option value="verse">Por verso</option><option value="rehearse">Ensaio</option></select></label>
       </div>
+      <div class="stage-clock" role="group" aria-label="Cronômetro de apresentação">
+        <label for="slam-minutes">Minutos</label><input id="slam-minutes" type="number" min="1" max="60" value="3">
+        <button id="slam-start" class="secondary" type="button">Iniciar tempo</button>
+        <output id="slam-time" role="timer" aria-label="Tempo restante">03:00</output><span id="slam-status" role="status"></span>
+      </div>
       <footer><button class="secondary" id="stage-prev">Anterior</button><button class="primary" id="stage-play" aria-pressed="false">Rolar</button><button class="secondary" id="stage-next">Próximo</button></footer>
     </section>`;
   const $ = selector => root.querySelector(selector);
@@ -44,6 +49,46 @@ export function stage(root, { records, id, notify, rehearsal }) {
   const speed = $('#stage-speed');
   let repertoires = [];
   let lines = [];
+  const minutes = $('#slam-minutes');
+  const timerButton = $('#slam-start');
+  const timerOutput = $('#slam-time');
+  const timerStatus = $('#slam-status');
+  let deadline = 0;
+  let clock;
+  function duration() {
+    return (minutes.valueAsNumber >= 1 && minutes.valueAsNumber <= 60 ? minutes.valueAsNumber : 3) * 60;
+  }
+  function displayTime(seconds) {
+    timerOutput.value = [Math.floor(seconds / 60), seconds % 60].map(value => String(value).padStart(2, '0')).join(':');
+  }
+  function stopClock() {
+    clearInterval(clock);
+    deadline = 0;
+    minutes.disabled = false;
+    timerButton.textContent = 'Iniciar tempo';
+  }
+  function updateClock() {
+    const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    displayTime(seconds);
+    const message = seconds === 0 ? 'Tempo encerrado.' : seconds <= 30 ? 'Últimos 30 segundos.' : '';
+    if (timerStatus.textContent !== message) timerStatus.textContent = message;
+    if (!seconds) stopClock();
+  }
+  minutes.oninput = () => displayTime(duration());
+  timerButton.onclick = () => {
+    if (deadline) {
+      stopClock();
+      displayTime(duration());
+      timerStatus.textContent = '';
+      return;
+    }
+    if (!minutes.reportValidity()) return;
+    deadline = Date.now() + duration() * 1000;
+    minutes.disabled = true;
+    timerButton.textContent = 'Reiniciar tempo';
+    updateClock();
+    clock = setInterval(updateClock, 250);
+  };
   function choices(preferred) {
     const repertoire = repertoires.find(item => item.id === list.value);
     selection = repertoire ? repertoire.poemIds.map(key => all.find(p => p.id === key)).filter(Boolean)
@@ -55,8 +100,8 @@ export function stage(root, { records, id, notify, rehearsal }) {
   function loadLists(preferred) {
     return setlists.all().then(items => {
       if (closed) return;
-      repertoires = items;
-      const html = items.map(item => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('');
+      repertoires = items.filter(item => item.kind !== 'collection');
+      const html = repertoires.map(item => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('');
       list.innerHTML = '<option value="">Todos os poemas</option><option value="favorites">Favoritos</option>' + html;
       $('#edit-list').innerHTML = '<option value="">Novo repertório</option>' + html;
       if (preferred) list.value = preferred;
@@ -130,6 +175,9 @@ export function stage(root, { records, id, notify, rehearsal }) {
     keepAwake();
   }
   function close() {
+    stopClock();
+    displayTime(duration());
+    timerStatus.textContent = '';
     stop();
     layer.hidden = true;
     background.forEach(node => { node.inert = false; });

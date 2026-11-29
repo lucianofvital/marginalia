@@ -1,7 +1,7 @@
 const iso = () => new Date().toISOString();
 export const statuses = { fragment: 'Fragmento', draft: 'Rascunho', developing: 'Em desenvolvimento', finished: 'Finalizado' };
 export const themes = { dark: 'Carvão', light: 'Papel', sand: 'Areia', night: 'Noite' };
-export const settingsDefault = { theme: 'dark', motion: 'system' };
+export const settingsDefault = { theme: 'dark', motion: 'system', readingFont: 'serif', readingSize: 'regular', readingSpace: 'regular' };
 export const normalize = value => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR');
 export function newPoem(fields = {}) {
   return {
@@ -261,4 +261,10 @@ export const cloudState = {
   },
   get: id => transact(['settings'], 'readonly', store => store('settings').get('cloud-poem/' + id)),
   set: (id, value) => transact(['settings'], 'readwrite', store => store('settings').put(value, 'cloud-poem/' + id))
+};
+
+// Audio stays in the current notebook and is exported separately from the text backup.
+export const recordings = {
+  get: id => transact(['settings'], 'readonly', store => store('settings').get('recording/' + id)),
+  save: (id, audio) => transact(['settings'], 'readwrite', store => store('settings').put(audio, 'recording/' + id))
 };

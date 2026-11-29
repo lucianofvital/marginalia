@@ -26,13 +26,19 @@ export function bindWritingTools(root, { record, records, mutate, notify, form, 
     textarea.focus();
   }
   function draw() {
-    bank.innerHTML = captured.map((item, index) => `<article class="fragment-note"><p>${esc(item.content)}</p><button type="button" class="secondary" data-fragment="${index}">Inserir no poema</button>
+    const query = filter.value.trim().toLocaleLowerCase('pt-BR');
+    bank.innerHTML = captured.map((item, index) => {
+      if (!`${item.content} ${item.tags.join(' ')}`.toLocaleLowerCase('pt-BR').includes(query)) return '';
+      return `<article class="fragment-note"><p>${esc(item.content)}</p><button type="button" class="secondary" data-fragment="${index}">Inserir no poema</button>
       <div class="actions"><a class="secondary" href="#criar/${encodeURIComponent(item.id)}">Editar fragmento</a>
       <button type="button" class="secondary" data-reorder="${index}" data-move="-1" ${index === 0 ? 'disabled' : ''}>Subir</button>
-      <button type="button" class="secondary" data-reorder="${index}" data-move="1" ${index === captured.length - 1 ? 'disabled' : ''}>Descer</button></div></article>`).join('')
+      <button type="button" class="secondary" data-reorder="${index}" data-move="1" ${index === captured.length - 1 ? 'disabled' : ''}>Descer</button></div></article>`;
+    }).join('')
       || '<p class="muted">Os versos guardados aparecem aqui.</p>';
     blocks.innerHTML = captured.slice(0, 5).reverse().map(item => `<p>${esc(item.content)}</p>`).join('');
   }
+  const filter = root.querySelector('#fragment-search');
+  filter.oninput = draw;
   draw();
   bank.onclick = event => {
     const button = event.target.closest('[data-fragment]');

@@ -20,12 +20,18 @@ export function profile(root, { preferences, changeSettings, notify, reload, ref
     </details>
     <details class="settings-block profile-tools"><summary>Aparência</summary><div class="filter-row">
     <label>Tema<select id="pref-theme">${options(themes, preferences.theme)}</select></label>
+    <label>Tipografia dos versos<select id="pref-readingFont">${options({ serif: 'Literária', sans: 'Sem serifa' }, preferences.readingFont)}</select></label>
+    <label>Tamanho dos versos<select id="pref-readingSize">${options({ regular: 'Padrão', large: 'Grande' }, preferences.readingSize)}</select></label>
+    <label>Espaço entre versos<select id="pref-readingSpace">${options({ regular: 'Padrão', wide: 'Amplo' }, preferences.readingSpace)}</select></label>
     <label>Movimento<select id="pref-motion">${options({ system: 'Padrão do sistema', subtle: 'Sutil', off: 'Desativado' }, preferences.motion)}</select></label>
     </div></details>`;
   bindImport(root, notify, queueCloud);
   bindCloud(root, refreshCloud, account);
   const $ = selector => root.querySelector(selector);
   $('#pref-theme').onchange = event => changeSettings({ theme: event.target.value });
+  for (const key of ['readingFont', 'readingSize', 'readingSpace']) {
+    $('#pref-' + key).onchange = event => changeSettings({ [key]: event.target.value });
+  }
   $('#pref-motion').onchange = event => changeSettings({ motion: event.target.value });
   $('#export-backup').onclick = async () => {
     try { download(`marginalia-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await backup.export(), null, 2), 'application/json'); }

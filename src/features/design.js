@@ -106,6 +106,8 @@ export function design(root, { poem, id, records, notify }) {
       <label>Alinhamento<select name="align"><option value="left">À esquerda</option><option value="center">Centralizado</option><option value="right">À direita</option></select></label>
       <label>Margem<input name="margin" type="range" min="52" max="160" value="90"></label>
       <label>Assinatura<input name="signature" placeholder="Seu nome" maxlength="80"></label></details>
+      <details class="studio-adjust"><summary>Meu estilo</summary>
+      <div class="actions"><button class="secondary" type="button" id="save-art-style">Guardar estilo</button><button class="secondary" type="button" id="use-art-style" disabled>Aplicar estilo salvo</button></div></details>
       <details class="studio-adjust"><summary>Foto e logo</summary>
       <label>Foto de fundo<input type="file" id="art-background" accept="image/png,image/jpeg,image/webp"></label>
       <div class="studio-controls"><label>Desfoque<input type="range" name="blur" min="0" max="30" value="0"></label><label>Escurecer<input type="range" name="shade" min="0" max="92" value="55"></label></div>
@@ -125,6 +127,26 @@ export function design(root, { poem, id, records, notify }) {
   for (const field of ['layout', 'contrast', 'size', 'margin', 'signature', 'font', 'align', 'blur', 'shade']) {
     if (piece?.[field] !== undefined) form.elements[field].value = piece[field];
   }
+  const styleKey = notebookKey('marginalia-studio-style');
+  const styleFields = ['format', 'layout', 'contrast', 'size', 'margin', 'signature', 'font', 'align', 'blur', 'shade'];
+  const applyStyle = find('#use-art-style');
+  try { applyStyle.disabled = !localStorage.getItem(styleKey); } catch {}
+  find('#save-art-style').onclick = () => {
+    try {
+      localStorage.setItem(styleKey, JSON.stringify(Object.fromEntries(styleFields.map(field => [field, form.elements[field].value]))));
+      applyStyle.disabled = false;
+      notify('Estilo guardado neste dispositivo.');
+    } catch { notify('Não foi possível guardar o estilo.'); }
+  };
+  applyStyle.onclick = () => {
+    try {
+      const savedStyle = JSON.parse(localStorage.getItem(styleKey));
+      for (const field of styleFields) {
+        if (typeof savedStyle?.[field] === 'string') form.elements[field].value = savedStyle[field];
+      }
+      form.oninput();
+    } catch { notify('Não foi possível abrir o estilo salvo.'); }
+  };
   let selection = '';
   let savedId = piece?.id;
   const contentField = form.elements.content;

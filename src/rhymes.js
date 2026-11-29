@@ -52,3 +52,9 @@ export function rhymeMatches(query, words, limit = 18) {
   return result;
 }
 export async function findRhymes(word) { return rhymeMatches(word, await loadDictionary()); }
+
+export async function findEndings(query) {
+  const suffix = query.trim().toLocaleLowerCase('pt-BR').normalize('NFC').replace(/^-/, '');
+  if (!/^\p{L}{1,40}$/u.test(suffix)) return [];
+  return Object.keys(await loadDictionary()).filter(word => word.endsWith(suffix)).slice(0, 40);
+}
