@@ -3,8 +3,8 @@ export const destinations = [
   ['design', 'Estúdio', 'image'], ['perfil', 'Perfil', 'user']
 ];
 export function route() {
-  const [page = 'inicio', encoded = ''] = location.hash.slice(1).split('/');
+  const [page = 'criar', encoded = ''] = location.hash.slice(1).split('/');
   let id = '';
   try { id = decodeURIComponent(encoded); } catch {}
-  return { page: page || 'inicio', id };
+  return { page: page || 'criar', id };
 }

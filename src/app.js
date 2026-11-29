@@ -1,3 +1,5 @@
+import { privacy } from './features/privacy.js';
+import { setupInstall, setupPrivacyNotice } from './install.js';
 import { cloudConfig } from './cloud-config.js';
 import { currentAccount, cachedAccount, sessionKey, reloadNotebook } from './account.js';
 import { login } from './features/login.js';
@@ -17,7 +19,7 @@ const nav = document.querySelector('#nav');
 const theme = document.querySelector('#theme');
 let account;
 let notebookReady = false;
-const screens = { entrar: login, inicio: home, acervo: archive, criar: editor, ler: reader, palco: stage, perfil: profile, expressao: expression, design: null, ensaio: (root, context) => stage(root, { ...context, rehearsal: true }) };
+const screens = { entrar: login, privacidade: privacy, inicio: home, acervo: archive, criar: editor, ler: reader, palco: stage, perfil: profile, expressao: expression, design: null, ensaio: (root, context) => stage(root, { ...context, rehearsal: true }) };
 const positions = new Map();
 let preferences = settingsDefault;
 let clean;
@@ -72,7 +74,7 @@ function render(keepScroll = false) {
   renderQueue = renderQueue.catch(() => {}).then(async () => {
     if (number !== generation) return;
     let { page, id } = route();
-    if (!Object.hasOwn(screens, page)) { page = 'inicio'; id = ''; }
+    if (!Object.hasOwn(screens, page)) { page = 'criar'; id = ''; }
     const view = page + '/' + id;
     if (displayed) positions.set(displayed, window.scrollY);
     const movement = motionSettings(preferences);
@@ -89,10 +91,10 @@ function render(keepScroll = false) {
     const poem = records.find(item => item.id === id);
     clean = screen(root, { records, poem, id, preferences, changeSettings, notify, mutate, reload, refreshCloud, queueCloud, account, ...movement });
     displayed = view;
-    const section = page === 'entrar' ? 'perfil' : ['ler', 'expressao', 'palco', 'ensaio'].includes(page) ? 'acervo' : page;
+    const section = ['entrar', 'privacidade'].includes(page) ? 'perfil' : ['ler', 'expressao', 'palco', 'ensaio'].includes(page) ? 'acervo' : page;
     const sectionName = destinations.find(([key]) => key === section)[1];
-    document.querySelector('#location').textContent = page === 'entrar' ? 'Conta' : sectionName;
-    document.title = `${sectionName} — Marginalia`;
+    document.querySelector('#location').textContent = page === 'entrar' ? 'Conta' : page === 'privacidade' ? 'Privacidade' : sectionName;
+    document.title = document.querySelector('#location').textContent + ' — Marginalia';
     if (nav.dataset.section !== section) nav.innerHTML = destinations.map(([key, name, symbol]) => `<a class="nav-link" href="#${key}" ${section === key ? 'aria-current="page"' : ''}>${icon(symbol)}<span>${name}</span></a>`).join('');
     nav.dataset.section = section;
     const hasLiveStage = ['palco', 'ensaio'].includes(page) && Boolean(root.querySelector('.live-stage:not([hidden])'));
@@ -116,7 +118,7 @@ function queueCloud() {
   scheduleCloud(refreshCloud);
 }
 function connection() {
-  document.querySelector('#connection').textContent = navigator.onLine ? 'ARMAZENAMENTO LOCAL' : 'SEM CONEXÃO';
+  document.querySelector('#connection').textContent = navigator.onLine ? 'Salvo neste dispositivo' : 'Sem conexão';
 }
 window.addEventListener('online', () => { connection(); queueCloud(); });
 window.addEventListener('offline', connection);
@@ -151,19 +153,19 @@ root.addEventListener('click', async event => {
   finally { button.disabled = false; }
 });
 connection();
+setupInstall();
+setupPrivacyNotice();
 async function start() {
   account = await currentAccount();
   const authNotice = new URLSearchParams(location.search).get('error');
   if (authNotice) history.replaceState(null, '', location.pathname + '#entrar');
-  if (authNotice) notify('Não foi possível concluir o acesso. Tente entrar novamente.');
+  if (authNotice) notify('O link não pôde ser confirmado. Peça outro em Esqueci minha senha.');
   await useNotebook(account, cloudConfig.url);
   notebookReady = true;
-  const notice = document.querySelector('#guest-notice');
-  notice.hidden = Boolean(account);
-  const identity = document.querySelector('.identity');
-  identity.querySelector('strong').textContent = account ? 'Minha conta' : 'Visitante';
-  identity.querySelector('.avatar').textContent = account ? (account.email?.[0] || 'C').toUpperCase() : 'V';
-  identity.href = account ? '#perfil' : '#entrar';
+  document.querySelector('#account-label').textContent = account ? 'Minha conta' : 'Visitante';
+  document.querySelector('#account-caption').hidden = Boolean(account);
+  document.querySelector('#account-entry').href = account ? '#perfil' : '#entrar';
+  document.querySelector('#connection').hidden = !account;
   await reload();
   queueCloud();
 }

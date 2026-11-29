@@ -179,14 +179,13 @@ summary{cursor:pointer;padding:.65rem 0}
  .workspace{grid-column:2}
  .brand{display:flex;gap:.65rem;align-items:center;font:800 2rem/.87 var(--display);padding:0 .25rem 1.8rem}
  .brand-mark{background:var(--pepper);color:var(--coal);width:37px;height:37px;display:grid;place-items:center;font-size:1.8rem}
- .brand small,.identity small{display:block;font:700 .61rem/1.15 var(--body);color:var(--muted);letter-spacing:.12em;margin-top:.27rem}
+ .brand small{display:block;font:700 .61rem/1.15 var(--body);color:var(--muted);letter-spacing:.12em;margin-top:.27rem}
  #nav{flex-direction:column;gap:.2rem}
  .nav-link{flex:none;min-height:49px;justify-content:flex-start;flex-direction:row;padding:0 .75rem;gap:.7rem;font-size:.95rem}
  .nav-link[aria-current]::before{left:0;right:auto;top:0;bottom:0;width:2px;height:auto}
  .nav-link:hover{background:var(--panel);color:var(--ink)}
  .sidebar-foot{display:grid;margin-top:auto;gap:.75rem}
  #theme{border:0;background:transparent;min-height:44px;color:var(--muted);display:flex;align-items:center;gap:.65rem;padding:0 .65rem;text-align:left}
- .identity{display:flex;align-items:center;gap:.55rem;border-top:1px solid var(--line);padding:.9rem .25rem 0;font-size:.88rem}
  .mobile-brand{display:none}
  #location{display:block}
  .local{font-size:.69rem}
@@ -230,15 +229,12 @@ summary{cursor:pointer;padding:.65rem 0}
 .studio-selection{justify-self:start;min-height:34px;padding:0;color:var(--accent)}
 .art-preview canvas{width:100%;max-width:540px}
 @media(max-width:480px){.studio-controls select{padding-inline:.35rem}.studio-start>div{grid-template-columns:minmax(0,1fr) auto}}
-.guest-notice{display:flex;flex-wrap:wrap;gap:.3rem 1rem;align-items:center;justify-content:space-between;padding:.5rem clamp(.75rem,3vw,2rem);border-bottom:1px solid var(--line);font-size:.82rem;color:var(--muted)}
-.guest-notice a{color:var(--accent);font-weight:700}
 .login-form{max-width:26rem}
 .login-links{margin-top:.75rem}
 #login-status:empty,#cloud-status:empty,#cloud-conflicts:empty{display:none}
 .profile-tools summary{font-weight:700}
 :root[data-theme="sand"]{color-scheme:light;--bg:#e9decb;--panel:#f4ead8;--raised:#e4d5bb;--ink:#30271f;--muted:#5a4d3f;--line:#c8b79f;--accent:#87401f;--pepper:#d7956c}
 :root[data-theme="night"]{color-scheme:dark;--bg:#181d25;--panel:#202631;--raised:#283140;--ink:#f0ecdf;--muted:#b8c0ca;--line:#3e4855;--accent:#f4b58a;--pepper:#dba078}
-.login-google{margin-top:.65rem;min-width:min(100%,26rem)}
 .rhyme-list{display:flex;gap:.35rem;flex-wrap:wrap}
 .rhyme-list button{min-height:38px}
 #rhyme-output:not(:empty){display:grid;gap:.8rem;margin-top:.65rem}
@@ -250,3 +246,25 @@ summary{cursor:pointer;padding:.65rem 0}
 .studio-adjust input[type=file]{max-width:100%;min-width:0}
 .studio-adjust select{min-height:42px}
 .focus-mode > .settings-block{display:none}
+.top-actions{display:flex;align-items:center;justify-content:flex-end;gap:.6rem;margin-left:auto}
+.account-entry{display:grid;line-height:1.18;min-height:44px;align-content:center;text-align:right}
+.account-entry strong{font-size:.85rem}
+.account-entry span{color:var(--muted);font-size:.68rem}
+.top-actions #connection{color:var(--muted);font-size:.63rem;max-width:8rem}
+#install-open{padding:.35rem .5rem}
+.app-footer{padding:.5rem clamp(1rem,4vw,3rem) calc(70px + env(safe-area-inset-bottom));color:var(--muted);font-size:.84rem}
+.app-footer a,.privacy-page a,.privacy-note a{color:var(--accent)}
+.privacy-note{position:fixed;z-index:7;inset:auto .7rem calc(65px + env(safe-area-inset-bottom));padding:.55rem .75rem;display:flex;align-items:center;gap:.7rem;justify-content:space-between;background:var(--panel);border:1px solid var(--line);font-size:.78rem}
+.privacy-note .secondary{min-height:36px}
+.privacy-page{max-width:45rem}
+.privacy-page>section{margin-bottom:1.3rem}
+.privacy-page h2{font-size:1.18rem;margin-bottom:.3rem}
+#install-dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);width:min(calc(100vw - 1.65rem),31rem);max-height:85dvh;padding:1.1rem}
+#install-dialog::backdrop{background:#0008}
+.install-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.45rem}
+.install-heading h2{font:700 1.8rem/1.05 var(--display)}
+#install-dialog li{margin:.5rem 0}
+#install-native{margin-top:.8rem}
+.login-show{justify-self:start;min-height:36px;padding:0;color:var(--accent)}
+@media(max-width:479px){.top-actions{gap:.28rem}.top-actions #connection{display:none}.mobile-brand{font-size:1.16rem}.account-entry span{max-width:8.3rem}#install-open{font-size:.72rem;padding-inline:.3rem}}
+@media(min-width:800px){.app-footer{padding-bottom:1.25rem}.privacy-note{inset:auto 1rem 1rem auto;max-width:31rem}}

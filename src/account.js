@@ -12,6 +12,14 @@ export function cachedAccount() {
   } catch { return null; }
 }
 
+const recoveryKey = 'marginalia-password-recovery';
+export function isRecovering() {
+  try { return sessionStorage.getItem(recoveryKey) === 'active'; } catch { return false; }
+}
+export function clearRecovery() {
+  try { sessionStorage.removeItem(recoveryKey); } catch {}
+}
+
 export async function currentAccount() {
   const url = new URL(location.href);
   const code = url.searchParams.get('code');
@@ -23,7 +31,13 @@ export async function currentAccount() {
       const client = await cloudClient(cloudConfig);
       const { data, error } = await client.auth.exchangeCodeForSession(code);
       if (!error && data.session?.user) {
-        url.hash = 'inicio';
+        if (data.redirectType === 'PASSWORD_RECOVERY' || data.redirectType === 'recovery') {
+          sessionStorage.setItem(recoveryKey, 'active');
+          url.hash = 'entrar/nova-senha';
+        } else {
+          clearRecovery();
+          url.hash = 'criar';
+        }
         history.replaceState(null, '', url);
         return data.session.user;
       }
@@ -40,7 +54,7 @@ export async function currentAccount() {
   } catch { return cachedAccount(); }
 }
 
-export function reloadNotebook(path = 'inicio') {
+export function reloadNotebook(path = 'criar') {
   history.replaceState(null, '', '#' + path);
   location.reload();
 }

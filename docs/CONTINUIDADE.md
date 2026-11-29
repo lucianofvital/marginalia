@@ -56,4 +56,8 @@ Um caderno antigo já associado ao Supabase migra para a conta correspondente. T
 
 A edição mantém as ferramentas minimizadas e oferece rimas perfeitas e imperfeitas. O índice fonético local foi gerado de recursos abertos, com uma pequena seleção independente de fala popular. A pronúncia registrada pode variar de um sotaque para outro. [Dicionário inFormal](https://www.dicionarioinformal.com.br/rimas/) · [FalaBrasil](https://gitlab.com/fb-resources/dicts-br) · [fserb/pt-br](https://github.com/fserb/pt-br)
 
-Areia e Noite ampliam as opções do tema. No Estúdio, a escolha de fundo, desfoque, escurecimento, logo, tipografia e alinhamento é salva no dispositivo. O botão de login Google usa o fluxo PKCE e depende de habilitação do provedor no Supabase.
+Areia e Noite ampliam as opções do tema. No Estúdio, a escolha de fundo, desfoque, escurecimento, logo, tipografia e alinhamento é salva no dispositivo. O login usa e-mail e senha. O retorno dos links de confirmação e recuperação usa PKCE.
+
+## Abertura do caderno, preparação para convidados e instalação
+
+A rota inicial abre Escrever. A conta aparece no cabeçalho, e a informação sobre armazenamento essencial tem aviso dispensável e uma página própria. O atalho Instalar abre um modal com instruções para iOS, Android e computador, além do prompt nativo quando o navegador o oferece. Os documentos principais têm política de conteúdo e de referência. O piloto com contas novas depende de verificar entrega de e-mail e redirecionamento do Supabase. Não há telemetria na aplicação.

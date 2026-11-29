@@ -4,7 +4,7 @@ Os poemas continuam disponíveis no navegador para uso offline. O backup dos poe
 
 1. Em [Supabase](https://supabase.com/dashboard), crie um projeto chamado Marginalia. Escolha uma região e guarde a senha do banco em um gerenciador de senhas.
 2. Abra **SQL Editor → New query**, cole o conteúdo de `supabase/001_poems.sql` deste projeto e clique em **Run**. Confirme em **Table Editor → poems** que a tabela existe e que RLS está ativo.
-3. Em **Authentication → Users → Add user**, crie seu usuário com o e-mail que quer usar no Marginalia. Configure a confirmação desse usuário no painel. Em **Authentication → Sign In / Providers**, desative novos cadastros para manter o projeto pessoal. Se usar senha, guarde-a em um gerenciador de senhas.
+3. Em **Authentication → Users → Add user**, crie seu usuário com o e-mail que quer usar no Marginalia. Configure a confirmação desse usuário no painel. Em **Authentication → Sign In / Providers**, habilite o cadastro por e-mail se quiser receber convidados. Se usar senha, guarde-a em um gerenciador de senhas.
 4. Em **Connect** ou **Project Settings → API Keys**, copie **Project URL** e a chave **Publishable** (`sb_publishable_…`). Essas duas informações conectam o frontend ao Supabase. Guarde senha do banco, `service_role` e chaves `sb_secret_…` somente no ambiente administrativo.
 
 5. Na implantação do GitHub Pages, preencha a URL e a chave pública em `src/cloud-config.js` e publique a revisão. O Perfil usa a conexão definida na implantação. Incremente a versão do cache em `sw.js` sempre que publicar outra configuração.
@@ -27,12 +27,11 @@ A sessão é específica do endereço e do navegador. A configuração do projet
 3. Entre no caderno com essa conta. Abra um poema finalizado e, em **Página pública**, selecione **Publicar poema**. Somente título e texto da versão escolhida são copiados para a página pública.
 4. Abra `publico.html` sem login para conferir. Use **Retirar publicação** antes de mover o original para a lixeira se quiser retirá-lo também da página pública.
 
-## Entrar com Google
+## Cadastro e recuperação de senha
 
-1. No Google Cloud, configure o consentimento OAuth e crie um cliente OAuth do tipo **Aplicativo da Web**.
-2. Nas URIs de redirecionamento do cliente, registre `https://elhkksqkaplltvlaxglr.supabase.co/auth/v1/callback`.
-3. No Supabase, em **Authentication → Sign In / Providers → Google**, habilite o provedor e preencha o ID do cliente e o segredo do Google nos campos do painel.
-4. Em **Authentication → URL Configuration**, configure o Site URL como `https://lucianofvital.github.io/marginalia/` e confira a mesma URL na lista de redirecionamentos permitidos. Caso o consentimento do Google esteja em modo de teste, adicione o e-mail de teste no Google Cloud.
-5. Abra o Marginalia e teste **Entrar → Continuar com Google**. O navegador conclui o retorno via PKCE.
+1. Em **Authentication → URL Configuration**, confira o Site URL e a lista de redirecionamentos. Ambos devem incluir `https://lucianofvital.github.io/marginalia/`.
+2. Para cadastro público, mantenha a confirmação de e-mail ativada. Configure um serviço SMTP próprio em **Authentication → Emails → SMTP Settings**. O serviço padrão do Supabase envia apenas a membros da equipe do projeto e tem limite reduzido.
+3. Teste com um endereço convidado fora da equipe. Faça o cadastro, confirme o e-mail, entre e depois teste a recuperação de senha. Abra os links no navegador que iniciou cada solicitação. O app troca o código de retorno com PKCE e mostra o formulário de nova senha quando o SDK identifica o retorno de recuperação.
 
-O segredo do Google permanece na configuração do Supabase.
+- [E-mails com SMTP personalizado](https://supabase.com/docs/guides/auth/auth-smtp)
+- [Redirecionamentos permitidos](https://supabase.com/docs/guides/auth/redirect-urls)

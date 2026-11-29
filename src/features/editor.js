@@ -79,7 +79,7 @@ export function editor(root, { id, poem, records, mutate, notify }) {
       try { localStorage.setItem(notebookKey('marginalia-last-edit'), saved.id); } catch {}
       if (finish) { dirty = false; localStorage.removeItem(key); location.hash = 'ler/' + saved.id; return; }
       persisted = true;
-      if (!id && key === draftKey && form.isConnected && location.hash === '#criar') {
+      if (!id && key === draftKey && form.isConnected && (!location.hash || location.hash === '#criar')) {
         localStorage.removeItem(key);
         key = `${draftKey}/${record.id}`;
         if (number !== revision) localStorage.setItem(key, JSON.stringify({ id: record.id, ...fields() }));

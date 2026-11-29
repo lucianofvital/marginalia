@@ -5,6 +5,8 @@ const essentials = [
   "./src/features/publication.js",
   "./src/cloud.js",
   "./src/account.js",
+  "./src/install.js",
+  "./src/features/privacy.js",
   "./src/rhymes.js",
   "./assets/data/rimas-pt-br.json.gz",
   "./src/features/login.js",
@@ -50,7 +52,7 @@ const essentials = [
 
 const base = new URL(self.registration.scope);
 const prefix = `marginalia:${base.pathname}:`;
-const cacheName = prefix + 'v10';
+const cacheName = prefix + 'v11';
 const shell = new URL('index.html', base).href;
 const urls = new Set(essentials.map(path => new URL(path, base).href));
 

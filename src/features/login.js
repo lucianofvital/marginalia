@@ -1,64 +1,86 @@
 import { cloudClient } from '../cloud.js';
 import { cloudConfig } from '../cloud-config.js';
-import { reloadNotebook } from '../account.js';
+import { clearRecovery, isRecovering, reloadNotebook } from '../account.js';
 import { header } from '../ui.js';
 
 export function login(root, { account, id }) {
-  if (account) {
+  const reset = id === 'nova-senha';
+  const recover = id === 'recuperar';
+  const creating = id === 'criar-conta';
+  if (reset && (!account || !isRecovering())) {
+    root.innerHTML = '<p class="empty">Abra o link de recuperação no navegador em que pediu o e-mail. <a href="#entrar/recuperar">Pedir novo link</a></p>';
+    return;
+  }
+  if (account && !reset) {
     root.innerHTML = '<p class="empty">Você já está conectado. <a href="#perfil">Abrir Perfil</a></p>';
     return;
   }
-  const creating = id === 'criar-conta';
-  root.innerHTML = `${header('CADERNO DIGITAL', creating ? 'Criar conta<span>.</span>' : 'Entrar<span>.</span>')}
+  const label = reset ? 'Salve sua nova senha' : recover ? 'Enviar link' : creating ? 'Criar conta' : 'Entrar';
+  const heading = reset ? 'Nova senha' : recover ? 'Recuperar conta' : creating ? 'Criar conta' : 'Entrar';
+  root.innerHTML = `${header('MARGINALIA', heading + '<span>.</span>')}
     <form class="repertoire-form login-form">
-      <label>E-mail<input name="email" type="email" autocomplete="username" required></label>
-      <label>Senha<input name="password" type="password" minlength="${creating ? 6 : 1}" autocomplete="${creating ? 'new-password' : 'current-password'}" required></label>
-      <button class="primary">${creating ? 'Criar conta' : 'Entrar'}</button>
+      ${reset ? '' : '<label>E-mail<input name="email" type="email" autocomplete="username" required></label>'}
+      ${recover ? '<p class="muted">Abra o link de recuperação neste mesmo navegador.</p>' : `
+      <label>${reset ? 'Nova senha' : 'Senha'}<input name="password" type="password" minlength="${creating || reset ? 8 : 1}" autocomplete="${creating || reset ? 'new-password' : 'current-password'}" required></label>
+      ${reset ? '<label>Confirme a senha<input name="confirmPassword" type="password" autocomplete="new-password" required></label>' : '<button type="button" class="text-button login-show" id="show-password" aria-pressed="false">Mostrar senha</button>'}
+      `}
+      <button class="primary" type="submit">${label}</button>
       <p id="login-status" role="status"></p>
     </form>
-    <button type="button" class="secondary login-google" id="login-google">Continuar com Google</button>
-    <div class="actions login-links"><a class="secondary" href="${creating ? '#entrar' : '#entrar/criar-conta'}">${creating ? 'Já tenho conta' : 'Criar conta'}</a><a class="back" href="#inicio">Continuar sem login</a></div>`;
+    <div class="actions login-links">
+      ${creating || recover || reset ? '<a class="back" href="#entrar">Voltar ao login</a>' : '<a class="secondary" href="#entrar/criar-conta">Criar conta</a><a class="back" href="#entrar/recuperar">Esqueci minha senha</a>'}
+      ${reset ? '' : '<a class="back" href="#criar">Continuar escrevendo</a>'}
+    </div>`;
   const form = root.querySelector('form');
-  const button = form.querySelector('button');
+  const button = form.querySelector('[type=submit]');
   const status = root.querySelector('#login-status');
-  const google = root.querySelector('#login-google');
-  google.onclick = async () => {
-    if (!navigator.onLine) {
-      status.textContent = 'Conecte-se à internet para entrar com Google.';
-      return;
-    }
-    google.disabled = true;
-    try {
-      const client = await cloudClient(cloudConfig);
-      const provider = await fetch(new URL('/auth/v1/settings', cloudConfig.url), {
-        headers: { apikey: cloudConfig.apiKey }
-      });
-      const settings = provider.ok ? await provider.json() : null;
-      if (!settings?.external?.google) {
-        status.textContent = 'O login com Google ainda não está habilitado. Entre com e-mail e senha.';
-        return;
-      }
-      const { error } = await client.auth.signInWithOAuth({
-        provider: 'google', options: { redirectTo: new URL('./', location.href).href, queryParams: { prompt: 'select_account' } }
-      });
-      if (error) throw error;
-    } catch { status.textContent = 'Não foi possível iniciar o login com Google. Tente novamente.'; }
-    finally { google.disabled = false; }
+  const show = root.querySelector('#show-password');
+  if (show) show.onclick = () => {
+    const visible = form.elements.password.type === 'password';
+    form.elements.password.type = visible ? 'text' : 'password';
+    show.textContent = visible ? 'Ocultar senha' : 'Mostrar senha';
+    show.setAttribute('aria-pressed', String(visible));
   };
   form.onsubmit = async event => {
     event.preventDefault();
     if (button.disabled) return;
     if (!navigator.onLine) { status.textContent = 'Conecte-se à internet para acessar sua conta.'; return; }
+    const email = form.elements.email?.value.trim();
+    const password = form.elements.password?.value;
+    if (reset && password !== form.elements.confirmPassword.value) {
+      status.textContent = 'As senhas precisam ser iguais.';
+      return;
+    }
     button.disabled = true;
-    status.textContent = creating ? 'Criando conta…' : 'Entrando…';
-    const credentials = { email: form.elements.email.value.trim(), password: form.elements.password.value };
+    status.textContent = 'Aguarde…';
     try {
       const client = await cloudClient(cloudConfig);
+      const redirectTo = new URL('./', location.href).href;
+      if (recover) {
+        const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
+        status.textContent = error?.status === 429 ? 'Aguarde alguns minutos antes de pedir outro link.' :
+          error && (!error.status || error.status >= 500) ? 'O envio está indisponível agora. Tente novamente.' :
+          'Se o endereço tiver uma conta, você receberá um link. Confira também o spam.';
+        return;
+      }
+      if (reset) {
+        const { error } = await client.auth.updateUser({ password });
+        if (error) { status.textContent = 'Não foi possível atualizar a senha. Confira o link ou tente uma senha diferente.'; return; }
+        clearRecovery();
+        reloadNotebook();
+        return;
+      }
       const { data, error } = creating
-        ? await client.auth.signUp({ ...credentials, options: { emailRedirectTo: new URL('./', location.href).href } })
-        : await client.auth.signInWithPassword(credentials);
+        ? await client.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } })
+        : await client.auth.signInWithPassword({ email, password });
       if (error) {
-        status.textContent = creating ? 'Não foi possível criar a conta. Verifique o e-mail e a senha ou tente novamente.' : 'Não foi possível entrar. Verifique o e-mail, a senha e a confirmação da conta.';
+        const messages = {
+          email_not_confirmed: 'Confirme seu e-mail antes de entrar. Confira a caixa de entrada e o spam.',
+          invalid_credentials: 'E-mail ou senha incorretos. Você pode pedir um link em Esqueci minha senha.',
+          email_address_not_authorized: 'O envio de e-mail para este endereço ainda não está disponível. Entre em contato com o suporte do Marginalia.',
+          over_email_send_rate_limit: 'O limite de envio de e-mails foi atingido. Aguarde antes de tentar novamente.'
+        };
+        status.textContent = messages[error.code] || 'Não foi possível acessar a conta agora. Tente novamente.';
         return;
       }
       if (data.session) { reloadNotebook(); return; }

@@ -11,7 +11,7 @@ test('criação, edição, releitura, busca, favoritos, lixeira e palco pelas ro
   console.on('jsdomError', error => errors.push(error));
   console.on('error', error => errors.push(error));
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-  const dom = new JSDOM(html, { url: 'https://marginalia.test/#inicio', pretendToBeVisual: true, virtualConsole: console });
+  const dom = new JSDOM(html, { url: 'https://marginalia.test/', pretendToBeVisual: true, virtualConsole: console });
   const { window } = dom;
   const { document, location } = window;
   const bindings = {
@@ -44,11 +44,21 @@ test('criação, edição, releitura, busca, favoritos, lixeira e palco pelas ro
   };
   try {
     await import('../src/app.js');
-    await wait(() => $('#quick'));
+    await wait(() => $('#poem-content'));
+    assert.equal($('#poem-content').value, '');
     assert.equal($('.feature'), null);
-    assert.equal($('#guest-notice').hidden, false);
+    assert.equal($('#privacy-note').hidden, false);
+    $('#privacy-ok').click();
+    assert.equal($('#privacy-note').hidden, true);
+    await open('#privacidade', '.privacy-page');
+    assert.match($('.privacy-page').textContent, /Cookies e armazenamento/);
+    assert.equal($('#account-label').textContent, 'Visitante');
+    assert.equal($('#account-entry').getAttribute('href'), '#entrar');
     await open('#entrar', '#login-status');
     assert.ok(document.querySelector('input[type="password"]'));
+    assert.equal($('#login-google'), null);
+    await open('#entrar/recuperar', '.login-form:not(:has(input[name=password]))');
+    assert.match($('#main').textContent, /Enviar link/);
     await open('#criar', '#poem-content');
     input('#poem-title', 'Um título sem texto');
     input('#poem-content', '   ');
