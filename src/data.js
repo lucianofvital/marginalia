@@ -1,5 +1,6 @@
 const iso = () => new Date().toISOString();
 export const statuses = { fragment: 'Fragmento', draft: 'Rascunho', developing: 'Em desenvolvimento', finished: 'Finalizado' };
+export const themes = { dark: 'Carvão', light: 'Papel', sand: 'Areia', night: 'Noite' };
 export const settingsDefault = { theme: 'dark', motion: 'system' };
 export const normalize = value => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR');
 export function newPoem(fields = {}) {

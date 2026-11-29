@@ -26,3 +26,13 @@ A sessão é específica do endereço e do navegador. A configuração do projet
 2. No comentário final do script, copie o comando `insert into marginalia_private.publisher` com o `select` abaixo dele e retire os sinais de comentário. Substitua o e-mail de exemplo pelo e-mail do autor cadastrado no Supabase. Execute esse comando no SQL Editor. O banco autoriza uma única conta a publicar.
 3. Entre no caderno com essa conta. Abra um poema finalizado e, em **Página pública**, selecione **Publicar poema**. Somente título e texto da versão escolhida são copiados para a página pública.
 4. Abra `publico.html` sem login para conferir. Use **Retirar publicação** antes de mover o original para a lixeira se quiser retirá-lo também da página pública.
+
+## Entrar com Google
+
+1. No Google Cloud, configure o consentimento OAuth e crie um cliente OAuth do tipo **Aplicativo da Web**.
+2. Nas URIs de redirecionamento do cliente, registre `https://elhkksqkaplltvlaxglr.supabase.co/auth/v1/callback`.
+3. No Supabase, em **Authentication → Sign In / Providers → Google**, habilite o provedor e preencha o ID do cliente e o segredo do Google nos campos do painel.
+4. Em **Authentication → URL Configuration**, configure o Site URL como `https://lucianofvital.github.io/marginalia/` e confira a mesma URL na lista de redirecionamentos permitidos. Caso o consentimento do Google esteja em modo de teste, adicione o e-mail de teste no Google Cloud.
+5. Abra o Marginalia e teste **Entrar → Continuar com Google**. O navegador conclui o retorno via PKCE.
+
+O segredo do Google permanece na configuração do Supabase.

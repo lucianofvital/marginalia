@@ -1,6 +1,6 @@
 import { bindCloud } from './cloud-settings.js';
 import { bindImport } from './import-library.js';
-import { backup, guestPoems, notebookKey, poems } from '../data.js';
+import { backup, guestPoems, notebookKey, poems, themes } from '../data.js';
 import { validateBackup } from '../backup.js';
 import { download, esc, header, options } from '../ui.js';
 export function profile(root, { preferences, changeSettings, notify, reload, refreshCloud, queueCloud, account }) {
@@ -16,7 +16,7 @@ export function profile(root, { preferences, changeSettings, notify, reload, ref
     ${account ? '<button class="secondary" id="copy-guest" hidden>Trazer poemas de visitante</button>' : ''}
     </details>
     <details class="settings-block profile-tools"><summary>Aparência</summary><div class="filter-row">
-    <label>Tema<select id="pref-theme">${options({ dark: 'Carvão', light: 'Papel' }, preferences.theme)}</select></label>
+    <label>Tema<select id="pref-theme">${options(themes, preferences.theme)}</select></label>
     <label>Movimento<select id="pref-motion">${options({ system: 'Padrão do sistema', subtle: 'Sutil', off: 'Desativado' }, preferences.motion)}</select></label>
     </div></details>`;
   bindImport(root, notify, queueCloud);

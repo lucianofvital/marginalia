@@ -16,10 +16,35 @@ export function login(root, { account, id }) {
       <button class="primary">${creating ? 'Criar conta' : 'Entrar'}</button>
       <p id="login-status" role="status"></p>
     </form>
+    <button type="button" class="secondary login-google" id="login-google">Continuar com Google</button>
     <div class="actions login-links"><a class="secondary" href="${creating ? '#entrar' : '#entrar/criar-conta'}">${creating ? 'Já tenho conta' : 'Criar conta'}</a><a class="back" href="#inicio">Continuar sem login</a></div>`;
   const form = root.querySelector('form');
   const button = form.querySelector('button');
   const status = root.querySelector('#login-status');
+  const google = root.querySelector('#login-google');
+  google.onclick = async () => {
+    if (!navigator.onLine) {
+      status.textContent = 'Conecte-se à internet para entrar com Google.';
+      return;
+    }
+    google.disabled = true;
+    try {
+      const client = await cloudClient(cloudConfig);
+      const provider = await fetch(new URL('/auth/v1/settings', cloudConfig.url), {
+        headers: { apikey: cloudConfig.apiKey }
+      });
+      const settings = provider.ok ? await provider.json() : null;
+      if (!settings?.external?.google) {
+        status.textContent = 'O login com Google ainda não está habilitado. Entre com e-mail e senha.';
+        return;
+      }
+      const { error } = await client.auth.signInWithOAuth({
+        provider: 'google', options: { redirectTo: new URL('./', location.href).href, queryParams: { prompt: 'select_account' } }
+      });
+      if (error) throw error;
+    } catch { status.textContent = 'Não foi possível iniciar o login com Google. Tente novamente.'; }
+    finally { google.disabled = false; }
+  };
   form.onsubmit = async event => {
     event.preventDefault();
     if (button.disabled) return;
@@ -30,7 +55,7 @@ export function login(root, { account, id }) {
     try {
       const client = await cloudClient(cloudConfig);
       const { data, error } = creating
-        ? await client.auth.signUp({ ...credentials, options: { emailRedirectTo: new URL('./#entrar', location.href).href } })
+        ? await client.auth.signUp({ ...credentials, options: { emailRedirectTo: new URL('./', location.href).href } })
         : await client.auth.signInWithPassword(credentials);
       if (error) {
         status.textContent = creating ? 'Não foi possível criar a conta. Verifique o e-mail e a senha ou tente novamente.' : 'Não foi possível entrar. Verifique o e-mail, a senha e a confirmação da conta.';

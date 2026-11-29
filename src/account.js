@@ -13,6 +13,24 @@ export function cachedAccount() {
 }
 
 export async function currentAccount() {
+  const url = new URL(location.href);
+  const code = url.searchParams.get('code');
+  if (code) {
+    url.searchParams.delete('code');
+    url.hash = 'entrar';
+    history.replaceState(null, '', url);
+    try {
+      const client = await cloudClient(cloudConfig);
+      const { data, error } = await client.auth.exchangeCodeForSession(code);
+      if (!error && data.session?.user) {
+        url.hash = 'inicio';
+        history.replaceState(null, '', url);
+        return data.session.user;
+      }
+    } catch {}
+    url.searchParams.set('error', 'callback');
+    history.replaceState(null, '', url);
+  }
   const cached = cachedAccount();
   if (!cached || !navigator.onLine) return cached;
   try {

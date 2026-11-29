@@ -1,30 +1,5 @@
-import { newPoem, normalize, notebookKey } from '../data.js';
+import { newPoem, notebookKey } from '../data.js';
 import { esc, title } from '../ui.js';
-
-const rhymeGroups = [
-  'ação atenção canção coração criação direção emoção expressão inspiração invenção mão missão paixão perdão pulsação refrão solidão verão visão',
-  'amor calor clamor cor dor flor furor labor rancor sabor suor temor valor',
-  'abrigo amigo castigo comigo consigo inimigo perigo',
-  'brisa camisa divisa improvisa precisa pesquisa',
-  'beleza certeza correnteza delicadeza destreza firmeza grandeza leveza natureza pobreza riqueza tristeza',
-  'abrir assistir construir decidir descobrir existir insistir partir repartir resistir sentir sorrir',
-  'arquitetura aventura cultura doçura escultura escritura figura fissura leitura loucura ruptura',
-  'cidade comunidade dignidade identidade idade liberdade metade novidade realidade saudade verdade vontade',
-  'afeto concreto decreto direto discreto inquieto projeto secreto',
-  'agora demora embora fora hora melhora senhora',
-  'arte aparte cartaz contrate encarte parte reparte descarte',
-  'caminho carinho espinho ninho passarinho sozinho vizinho',
-  'chão contramão grão irmão multidão pão quinhão razão união',
-  'caneta cometa gaveta letra meta poeta planeta promessa violeta',
-  'aventura costura cura escura mistura procura',
-  'corrente diferente frente gente nascente presente semente urgente',
-  'calma palma alma',
-  'breve escreve leve neve',
-  'olhar amar andar cantar cuidar falar lutar mudar respirar sonhar tocar',
-  'abrace disfarce face impasse passe',
-  'verso averso disperso imerso inverso universo',
-  'zine define imagine ilumine'
-].map(group => group.split(' '));
 
 export function bindWritingTools(root, { record, records, mutate, notify, form, change }) {
   const textarea = form.elements.content;
@@ -100,12 +75,49 @@ export function bindWritingTools(root, { record, records, mutate, notify, form, 
       }
     } finally { button.disabled = false; }
   };
-  root.querySelector('#rhyme-form').onsubmit = event => {
+  const rhymeForm = root.querySelector('#rhyme-form');
+  const output = root.querySelector('#rhyme-output');
+  const query = rhymeForm.elements.word;
+  root.querySelector('#rhyme-panel').ontoggle = event => {
+    if (event.target.open && !query.value) query.value = textarea.value.slice(0, textarea.selectionEnd).trim().match(/[\p{L}\p{M}]+$/u)?.[0] || '';
+  };
+  rhymeForm.onsubmit = async event => {
     event.preventDefault();
-    const word = event.currentTarget.elements.word.value.trim().toLocaleLowerCase('pt-BR');
-    const known = rhymeGroups.filter(group => group.includes(word)).flat();
-    const tail = normalize(word).slice(-3);
-    const guesses = [...new Set(known.length ? known : rhymeGroups.flat().filter(option => normalize(option).endsWith(tail)))].filter(option => option !== word);
-    root.querySelector('#rhyme-output').textContent = guesses.length ? guesses.slice(0, 18).join(' · ') : 'Nenhuma rima encontrada no vocabulário do app.';
+    const button = rhymeForm.querySelector('button');
+    button.disabled = true;
+    output.textContent = 'Buscando rimas…';
+    try {
+      const { findRhymes } = await import('../rhymes.js');
+      const { exact, near, found } = await findRhymes(query.value);
+      output.replaceChildren();
+      if (!found) { output.textContent = 'Essa pronúncia ainda não está na base. Experimente outra grafia ou uma palavra próxima.'; return; }
+      for (const [label, words] of [['Perfeitas', exact], ['Imperfeitas', near]]) {
+        const section = document.createElement('section');
+        const heading = document.createElement('h3');
+        heading.textContent = label;
+        section.append(heading);
+        const list = document.createElement('div');
+        list.className = 'rhyme-list';
+        if (!words.length) list.textContent = 'Nenhuma sugestão.';
+        for (const word of words) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'secondary';
+          chip.textContent = word;
+          chip.onclick = () => {
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const spacer = start === end && start && !/\s/.test(textarea.value[start - 1]) ? ' ' : '';
+            textarea.setRangeText(spacer + word, start, end, 'end');
+            change();
+            textarea.focus();
+          };
+          list.append(chip);
+        }
+        section.append(list);
+        output.append(section);
+      }
+    } catch { output.textContent = 'Não foi possível carregar as rimas.'; }
+    finally { button.disabled = false; }
   };
 }

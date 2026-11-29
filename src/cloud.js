@@ -14,7 +14,7 @@ export async function cloudClient(config) {
   }).catch(error => { sdk = null; throw error; });
   if (connection?.config.apiKey === config.apiKey && connection.config.url === config.url) return connection.client;
   const library = await sdk;
-  const client = library.createClient(config.url, config.apiKey, { auth: { detectSessionInUrl: false } });
+  const client = library.createClient(config.url, config.apiKey, { auth: { detectSessionInUrl: false, flowType: 'pkce' } });
   connection = { config, client };
   return client;
 }

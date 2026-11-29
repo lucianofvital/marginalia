@@ -51,3 +51,9 @@ A conversa pode ser retomada com **Continue a partir de docs/CONTINUIDADE.md no 
 O visitante começa sem conteúdo demonstrativo e salva no dispositivo. A rota Entrar permite acessar uma conta ou criar uma nova. Cada conta tem seu próprio banco local e sincroniza poemas automaticamente. Rascunhos em edição, repertórios, preferências e peças continuam vinculados ao caderno deste dispositivo. A configuração de publicação pública segue separada no Supabase.
 
 Um caderno antigo já associado ao Supabase migra para a conta correspondente. Textos locais sem associação continuam no caderno de visitante, com opção de cópia após entrar. Criar ou abandonar uma nota sem versos não gera um registro.
+
+## Personalização, Estúdio e laboratório de rimas
+
+A edição mantém as ferramentas minimizadas e oferece rimas perfeitas e imperfeitas. O índice fonético local foi gerado de recursos abertos, com uma pequena seleção independente de fala popular. A pronúncia registrada pode variar de um sotaque para outro. [Dicionário inFormal](https://www.dicionarioinformal.com.br/rimas/) · [FalaBrasil](https://gitlab.com/fb-resources/dicts-br) · [fserb/pt-br](https://github.com/fserb/pt-br)
+
+Areia e Noite ampliam as opções do tema. No Estúdio, a escolha de fundo, desfoque, escurecimento, logo, tipografia e alinhamento é salva no dispositivo. O botão de login Google usa o fluxo PKCE e depende de habilitação do provedor no Supabase.

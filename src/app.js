@@ -2,7 +2,7 @@ import { cloudConfig } from './cloud-config.js';
 import { currentAccount, cachedAccount, sessionKey, reloadNotebook } from './account.js';
 import { login } from './features/login.js';
 import { cloudEnabled, scheduleCloud } from './cloud-automation.js';
-import { poems, settings, settingsDefault, useNotebook, notebookUserId } from './data.js';
+import { poems, settings, settingsDefault, themes, useNotebook, notebookUserId } from './data.js';
 import { home, archive, reader } from './features/library.js';
 import { editor } from './features/editor.js';
 import { stage } from './features/stage.js';
@@ -55,7 +55,7 @@ async function mutate(poem, fields, message, version) {
 function applySettings() {
   document.documentElement.dataset.theme = preferences.theme;
   motionSettings(preferences);
-  theme.innerHTML = icon('sun') + (preferences.theme === 'dark' ? 'Modo papel' : 'Modo carvão');
+  theme.innerHTML = icon('sun') + (themes[preferences.theme] || themes.dark);
 }
 let preferenceQueue = Promise.resolve();
 function changeSettings(fields) {
@@ -128,7 +128,10 @@ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => 
   if (route().page === 'expressao') render(true);
   else cleanMotion?.();
 });
-theme.onclick = () => changeSettings({ theme: preferences.theme === 'dark' ? 'light' : 'dark' });
+theme.onclick = () => {
+  const available = Object.keys(themes);
+  changeSettings({ theme: available[(available.indexOf(preferences.theme) + 1) % available.length] });
+};
 root.addEventListener('click', async event => {
   const button = event.target.closest('[data-star]');
   if (!button || button.disabled) return;
@@ -150,6 +153,9 @@ root.addEventListener('click', async event => {
 connection();
 async function start() {
   account = await currentAccount();
+  const authNotice = new URLSearchParams(location.search).get('error');
+  if (authNotice) history.replaceState(null, '', location.pathname + '#entrar');
+  if (authNotice) notify('Não foi possível concluir o acesso. Tente entrar novamente.');
   await useNotebook(account, cloudConfig.url);
   notebookReady = true;
   const notice = document.querySelector('#guest-notice');

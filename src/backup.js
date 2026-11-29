@@ -1,4 +1,4 @@
-import { statuses } from './data.js';
+import { statuses, themes } from './data.js';
 const plain = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const text = value => typeof value === 'string';
 const date = value => text(value) && /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value));
@@ -20,6 +20,6 @@ export function validateBackup(data) {
   const poemIds = new Set(data.poems.map(p => p.id));
   return unique(data.versions, v => poemIds.has(v.poemId) && date(v.savedAt) && text(v.title) && text(v.content))
     && unique(data.setlists, s => text(s.name) && s.ownerId === 'local-user' && date(s.updatedAt) && strings(s.poemIds) && s.poemIds.every(ids))
-    && plain(data.settings) && ['dark', 'light'].includes(data.settings.theme)
+    && plain(data.settings) && Object.hasOwn(themes, data.settings.theme)
     && ['system', 'subtle', 'off'].includes(data.settings.motion);
 }

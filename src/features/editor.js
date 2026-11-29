@@ -13,15 +13,15 @@ export function editor(root, { id, poem, records, mutate, notify }) {
   let record = poem || newPoem({ content: sessionStorage.getItem(notebookKey('marginalia-quick')) || '' });
   if (recovered && (!poem || recovered.id === poem.id)) record = { ...record, ...recovered };
   if (!id) sessionStorage.removeItem(notebookKey('marginalia-quick'));
-  root.innerHTML = `${header('ESTÚDIO DE ESCRITA', 'Criar<span>.</span>', '<button class="secondary" id="focus-mode" aria-pressed="false">Modo foco</button>')}
+  root.innerHTML = `${header('CADERNO', 'Escrever<span>.</span>', '<button class="secondary" id="focus-mode" aria-pressed="false">Modo foco</button>')}
     <form class="editor" id="writing">
       <div class="editor-fields"><label for="poem-title" class="sr">Título do poema</label><input id="poem-title" name="title" class="poem-title" placeholder="Título do poema" autocomplete="off">
       <label for="poem-content" class="sr">Versos</label><textarea name="content" id="poem-content" placeholder="Comece por onde a palavra pede." spellcheck="false" autocorrect="off" autocapitalize="off"></textarea></div>
-      <div class="editor-details">
+      <details class="editor-options"><summary>Detalhes do poema</summary><div class="editor-details">
       <label>Estado<select name="status">${options(Object.fromEntries(Object.entries(statuses).filter(([key]) => key !== 'finished')), record.status)}</select></label>
       <label>Categoria<input name="category" value="${esc(record.category)}" autocomplete="off"></label>
       <label>Sentimentos e tags, separados por vírgula<input name="tags" placeholder="saudade, raiva, pertencimento" value="${esc(record.tags.join(', '))}" autocomplete="off"></label>
-      </div>
+      </div></details>
       <div class="editor-bar"><div><span id="counts"></span><span id="save-state" aria-live="polite"></span></div><div class="actions"><a id="read-link" class="secondary" hidden>Ler poema</a><button class="primary" type="submit">Salvar</button><button class="secondary" type="button" id="finalize">Finalizar poema</button></div></div>
     </form>
     <details class="settings-block" id="capture-tools"><summary>Escrever em blocos</summary>
@@ -29,11 +29,17 @@ export function editor(root, { id, poem, records, mutate, notify }) {
     <form id="capture-fragment" class="repertoire-form"><label>Verso ou ideia<textarea id="fragment-input" rows="3" required placeholder="Guarde um trecho para usar depois"></textarea></label><button class="primary">Guardar fragmento</button></form></details>
     <details class="settings-block"><summary>Banco de fragmentos</summary><div id="fragment-bank"></div></details>
     <details class="settings-block"><summary>Juntar ideias de rascunhos</summary><p class="muted">Selecione um trecho ou insira o texto todo.</p><div id="draft-bank"></div></details>
-    <details class="settings-block"><summary>Sugestões de rimas</summary><form id="rhyme-form" class="repertoire-form"><label>Palavra<input name="word" required></label><button class="secondary">Buscar rimas</button></form><p id="rhyme-output" role="status"></p></details>
+    <details class="settings-block" id="rhyme-panel"><summary>Laboratório de rimas</summary><form id="rhyme-form" class="repertoire-form"><label>Palavra<input name="word" required></label><button class="secondary">Buscar rimas</button></form><div id="rhyme-output" aria-live="polite"></div></details>
     <details id="versions"><summary>Histórico de versões</summary><div id="history"></div></details>`;
   const form = root.querySelector('form');
   form.elements.title.value = record.title;
   form.elements.content.value = record.content;
+  root.querySelector('#poem-content').onkeydown = event => {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  };
   const saveState = root.querySelector('#save-state');
   const readLink = root.querySelector('#read-link');
   const history = root.querySelector('#history');

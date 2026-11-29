@@ -1,3 +1,4 @@
+import { coverPhoto, getMedia, prepareImage, removeMedia, saveMedia } from './studio-media.js';
 import { notebookKey } from '../data.js';
 import { empty, esc, header, title } from '../ui.js';
 
@@ -5,6 +6,8 @@ const formats = { square: [1080, 1080], portrait: [1080, 1350], story: [1080, 19
 const layouts = {
   zine: { paper: '#f2ede3', ink: '#141414', accent: '#cf341b', family: 'Cormorant Garamond, Georgia, serif' },
   poster: { paper: '#f34b26', ink: '#141414', accent: '#141414', family: 'Barlow Condensed, sans-serif' },
+  lambe: { paper: '#e9decb', ink: '#212537', accent: '#324365', family: 'Barlow Condensed, sans-serif' },
+  mist: { paper: '#233437', ink: '#e8ecdf', accent: '#aabda6', family: 'Instrument Sans, sans-serif' },
   book: { paper: '#181716', ink: '#f2ede3', accent: '#ff6849', family: 'Cormorant Garamond, Georgia, serif' }
 };
 
@@ -73,10 +76,13 @@ export function design(root, { poem, id, records, notify }) {
     const form = root.querySelector('#studio-poems');
     form.onsubmit = event => { event.preventDefault(); location.hash = 'design/' + encodeURIComponent(form.querySelector('select').value); };
     for (const button of root.querySelectorAll('[data-remove-piece]')) {
-      button.onclick = () => {
+      button.onclick = async () => {
         if (!confirm('Excluir esta peça salva?')) return;
         try {
-          writePieces(readPieces().filter(item => item.id !== button.dataset.removePiece));
+          const stored = readPieces();
+          const item = stored.find(item => item.id === button.dataset.removePiece);
+          writePieces(stored.filter(saved => saved.id !== button.dataset.removePiece));
+          if (item?.mediaId) removeMedia(item.mediaId).catch(() => {});
           design(root, { records, notify });
         } catch { notify('Não foi possível excluir a peça.'); }
       };
@@ -91,13 +97,22 @@ export function design(root, { poem, id, records, notify }) {
       <button type="button" class="text-button studio-selection" id="art-select">Usar apenas os versos selecionados</button>
       <div class="studio-controls">
       <label>Formato<select name="format"><option value="square">Post quadrado · 1080 × 1080</option><option value="portrait">Post vertical · 1080 × 1350</option><option value="story">Story · 1080 × 1920</option></select></label>
-      <label>Composição<select name="layout"><option value="zine">Zine</option><option value="poster">Cartaz de rua</option><option value="book">Página de livro</option></select></label>
+      <label>Composição<select name="layout"><option value="zine">Zine</option><option value="poster">Cartaz de rua</option><option value="book">Página de livro</option><option value="lambe">Lambe-lambe</option><option value="mist">Bruma</option></select></label>
       </div>
       <details class="studio-adjust"><summary>Ajustes da peça</summary>
       <label>Cores<select name="contrast"><option value="original">Da composição</option><option value="dark">Alto contraste escuro</option><option value="light">Alto contraste claro</option></select></label>
       <label>Tamanho do verso<input name="size" type="range" min="32" max="100" value="58"></label>
+      <label>Tipografia<select name="font"><option value="original">Da composição</option><option value="serif">Literária</option><option value="sans">Limpa</option><option value="street">Condensada</option></select></label>
+      <label>Alinhamento<select name="align"><option value="left">À esquerda</option><option value="center">Centralizado</option><option value="right">À direita</option></select></label>
       <label>Margem<input name="margin" type="range" min="52" max="160" value="90"></label>
       <label>Assinatura<input name="signature" placeholder="Seu nome" maxlength="80"></label></details>
+      <details class="studio-adjust"><summary>Foto e logo</summary>
+      <label>Foto de fundo<input type="file" id="art-background" accept="image/png,image/jpeg,image/webp"></label>
+      <div class="studio-controls"><label>Desfoque<input type="range" name="blur" min="0" max="30" value="0"></label><label>Escurecer<input type="range" name="shade" min="0" max="92" value="55"></label></div>
+      <button type="button" class="text-button" id="remove-background" hidden>Remover foto</button>
+      <label>Logo<input type="file" id="art-logo" accept="image/png,image/jpeg,image/webp"></label>
+      <button type="button" class="text-button" id="remove-logo" hidden>Remover logo</button>
+      </details>
       </form><section class="art-preview" aria-label="Prévia da peça">
       <canvas id="art-canvas" aria-label="Composição do poema ${title(poem)}"></canvas>
       <div class="actions"><button class="secondary" id="art-prev">Anterior</button><span id="art-pages" role="status"></span><button class="secondary" id="art-next">Próxima</button></div>
@@ -107,8 +122,8 @@ export function design(root, { poem, id, records, notify }) {
   const form = find('#art-form');
   form.elements.content.value = poem.content;
   form.elements.format.value = piece?.format || 'portrait';
-  for (const field of ['layout', 'contrast', 'size', 'margin', 'signature']) {
-    if (piece) form.elements[field].value = piece[field];
+  for (const field of ['layout', 'contrast', 'size', 'margin', 'signature', 'font', 'align', 'blur', 'shade']) {
+    if (piece?.[field] !== undefined) form.elements[field].value = piece[field];
   }
   let selection = '';
   let savedId = piece?.id;
@@ -126,25 +141,71 @@ export function design(root, { poem, id, records, notify }) {
   const context = canvas.getContext('2d');
   if (!context) { notify('A prévia de imagens não está disponível neste navegador.'); return; }
   let page = 0;
+  const media = { background: null, logo: null };
+  const images = { background: null, logo: null };
+  const revisions = { background: 0, logo: 0 };
+  let loading = 0;
+  let saving = false;
+  let exporting = false;
+
+  async function setImage(kind, blob, revision) {
+    const image = blob ? await createImageBitmap(blob) : null;
+    if (!canvas.isConnected || revision !== revisions[kind]) { image?.close(); return; }
+    images[kind]?.close();
+    images[kind] = image;
+    media[kind] = blob;
+    find('#remove-' + kind).hidden = !blob;
+    paint();
+  }
+  for (const kind of ['background', 'logo']) {
+    const source = find('#art-' + kind);
+    source.onchange = async () => {
+      const file = source.files[0];
+      source.value = '';
+      if (!file) return;
+      const revision = ++revisions[kind];
+      loading++;
+      paint();
+      try { await setImage(kind, await prepareImage(file, kind === 'logo'), revision); }
+      catch { if (canvas.isConnected) notify('Não foi possível abrir a imagem. Escolha PNG, JPG ou WebP.'); }
+      finally { loading--; if (canvas.isConnected) paint(); }
+    };
+    find('#remove-' + kind).onclick = () => setImage(kind, null, ++revisions[kind]);
+  }
+  if (piece) {
+    loading++;
+    getMedia(piece.mediaId || piece.id).then(saved => Promise.all(['background', 'logo'].map(kind =>
+      revisions[kind] === 0 && saved?.[kind] ? setImage(kind, saved[kind], 0) : null
+    ))).catch(() => { if (canvas.isConnected) notify('Não foi possível recuperar as imagens desta peça.'); })
+      .finally(() => { loading--; if (canvas.isConnected) paint(); });
+  }
 
   function paint(target = canvas, preview = true) {
-    const { format, layout, contrast, size, signature, content, margin: spacing } = form.elements;
+    const { format, layout, contrast, size, signature, content, font: fontChoice, align, blur, shade, margin: spacing } = form.elements;
     const [width, height] = formats[format.value];
     const style = { ...layouts[layout.value] };
     if (contrast.value === 'dark') Object.assign(style, { paper: '#141414', ink: '#ffffff', accent: '#ff6849' });
     if (contrast.value === 'light') Object.assign(style, { paper: '#ffffff', ink: '#141414', accent: '#811c12' });
+    const families = { serif: 'Cormorant Garamond, Georgia, serif', sans: 'Instrument Sans, sans-serif', street: 'Barlow Condensed, sans-serif' };
     const font = Number(size.value);
+    const family = families[fontChoice.value] || style.family;
+    if (images.background) Object.assign(style, { ink: '#ffffff', accent: '#f2ede3' });
     const margin = Number(spacing.value);
     const leading = Math.round(font * 1.22);
     target.width = preview ? width / 2 : width;
     target.height = preview ? height / 2 : height;
     const context = target.getContext('2d');
     context.scale(preview ? .5 : 1, preview ? .5 : 1);
-    context.font = `600 ${font}px ${style.family}`;
+    context.font = `600 ${font}px ${family}`;
     const pages = paginateStanzas(content.value, Math.floor((height - margin * 2 - 180) / leading), text => wrap(text, width - margin * 2, context));
     page = Math.min(page, pages.length - 1);
     context.fillStyle = style.paper;
     context.fillRect(0, 0, width, height);
+    if (images.background) {
+      coverPhoto(context, images.background, width, height, Number(blur.value) * (preview ? .5 : 1));
+      context.fillStyle = `rgba(12, 13, 17, ${Number(shade.value) / 100})`;
+      context.fillRect(0, 0, width, height);
+    }
     context.fillStyle = style.accent;
     context.fillRect(margin, margin, layout.value === 'poster' ? width - margin * 2 : 130, 7);
     if (layout.value === 'zine') {
@@ -158,9 +219,16 @@ export function design(root, { poem, id, records, notify }) {
     }
     context.fillStyle = style.ink;
     context.font = '700 34px Instrument Sans, sans-serif';
-    context.fillText(poem.title || 'Sem título', margin, margin + 62, width - margin * 2);
-    context.font = `600 ${font}px ${style.family}`;
-    pages[page].forEach((line, index) => context.fillText(line, margin, margin + 118 + font + index * leading));
+    const logo = images.logo;
+    const logoScale = logo ? Math.min(132 / logo.width, 76 / logo.height) : 0;
+    const logoWidth = logo ? logo.width * logoScale : 0;
+    if (logo) context.drawImage(logo, width - margin - logoWidth, margin + 22, logoWidth, logo.height * logoScale);
+    context.fillText(poem.title || 'Sem título', margin, margin + 62, width - margin * 2 - (logo ? logoWidth + 28 : 0));
+    context.font = `600 ${font}px ${family}`;
+    context.textAlign = align.value;
+    const textX = align.value === 'center' ? width / 2 : align.value === 'right' ? width - margin : margin;
+    pages[page].forEach((line, index) => context.fillText(line, textX, margin + 118 + font + index * leading));
+    context.textAlign = 'left';
     context.font = '600 30px Instrument Sans, sans-serif';
     context.fillText(signature.value, margin, height - margin, width - margin * 2 - 95);
     if (pages.length > 1) {
@@ -173,7 +241,9 @@ export function design(root, { poem, id, records, notify }) {
     find('#art-pages').textContent = `Página ${page + 1} de ${pages.length}`;
     find('#art-prev').disabled = !page;
     find('#art-next').disabled = page >= pages.length - 1;
-    find('#art-download').disabled = !content.value.trim();
+    find('#art-download').disabled = exporting || Boolean(loading) || !content.value.trim();
+    find('#art-save').disabled = exporting || saving || Boolean(loading);
+    find('#art-zip').disabled = exporting || Boolean(loading);
   }
   form.oninput = () => { page = 0; paint(); };
   find('#art-prev').onclick = () => { page--; paint(); };
@@ -192,19 +262,35 @@ export function design(root, { poem, id, records, notify }) {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }, 'image/png');
   };
-  find('#art-save').onclick = () => {
+  find('#art-save').onclick = async () => {
     if (!contentField.value.trim()) { notify('Inclua versos na peça antes de salvar.'); return; }
+    saving = true;
+    find('#art-save').disabled = true;
     const fields = Object.fromEntries(new FormData(form));
     const saved = { ...fields, id: savedId || 'peca-' + crypto.randomUUID(), poemId: poem.id, title: poem.title };
+    const mediaCopy = { ...media };
+    const oldMedia = readPieces().find(item => item.id === saved.id)?.mediaId;
+    if (mediaCopy.background || mediaCopy.logo) saved.mediaId = 'midia-' + crypto.randomUUID();
     try {
+      if (saved.mediaId) await saveMedia(saved.mediaId, mediaCopy);
       writePieces([saved, ...readPieces().filter(item => item.id !== saved.id)]);
       savedId = saved.id;
-      history.replaceState(null, '', '#design/' + encodeURIComponent(saved.id));
-      notify('Peça salva neste dispositivo.');
-    } catch { notify('Não foi possível guardar a peça neste dispositivo.'); }
+      if (oldMedia) removeMedia(oldMedia).catch(() => {});
+      if (canvas.isConnected) {
+        history.replaceState(null, '', '#design/' + encodeURIComponent(saved.id));
+        notify('Peça salva neste dispositivo.');
+      }
+    } catch {
+      if (saved.mediaId) removeMedia(saved.mediaId).catch(() => {});
+      if (canvas.isConnected) notify('Não foi possível guardar a peça neste dispositivo.');
+    } finally {
+      saving = false;
+      if (canvas.isConnected) find('#art-save').disabled = exporting || Boolean(loading);
+    }
   };
   find('#art-zip').onclick = async event => {
     const button = event.currentTarget;
+    exporting = true;
     const initialPage = page;
     const controls = [...root.querySelectorAll('#art-form input, #art-form select, #art-form textarea, .art-preview button, #art-select')].filter(control => !control.disabled);
     controls.forEach(control => { control.disabled = true; });
@@ -215,12 +301,14 @@ export function design(root, { poem, id, records, notify }) {
       const total = paint(output, false);
       const files = {};
       for (let index = 0; index < total; index++) {
+        if (!canvas.isConnected) return;
         page = index;
         paint(output, false);
         const blob = await new Promise(resolve => output.toBlob(resolve, 'image/png'));
         if (!blob) throw new Error();
         files[`marginalia-${String(index + 1).padStart(2, '0')}.png`] = new Uint8Array(await blob.arrayBuffer());
       }
+      if (!canvas.isConnected) return;
       const url = URL.createObjectURL(new Blob([zipSync(files, { level: 0 })], { type: 'application/zip' }));
       const link = document.createElement('a');
       link.href = url;
@@ -229,10 +317,11 @@ export function design(root, { poem, id, records, notify }) {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch { notify('Não foi possível exportar o carrossel.'); }
     finally {
+      exporting = false;
       controls.forEach(control => { control.disabled = false; });
       page = initialPage;
       button.textContent = 'Baixar carrossel em ZIP';
-      paint();
+      if (canvas.isConnected) paint();
     }
   };
   paint();
@@ -240,4 +329,8 @@ export function design(root, { poem, id, records, notify }) {
     Promise.allSettled(['600 58px "Cormorant Garamond"', '600 58px "Barlow Condensed"', '700 34px "Instrument Sans"'].map(font => document.fonts.load(font)))
       .then(() => { if (canvas.isConnected) paint(); });
   }
+  return () => {
+    Object.values(images).forEach(image => image?.close());
+    images.background = images.logo = null;
+  };
 }

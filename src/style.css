@@ -236,3 +236,17 @@ summary{cursor:pointer;padding:.65rem 0}
 .login-links{margin-top:.75rem}
 #login-status:empty,#cloud-status:empty,#cloud-conflicts:empty{display:none}
 .profile-tools summary{font-weight:700}
+:root[data-theme="sand"]{color-scheme:light;--bg:#e9decb;--panel:#f4ead8;--raised:#e4d5bb;--ink:#30271f;--muted:#5a4d3f;--line:#c8b79f;--accent:#87401f;--pepper:#d7956c}
+:root[data-theme="night"]{color-scheme:dark;--bg:#181d25;--panel:#202631;--raised:#283140;--ink:#f0ecdf;--muted:#b8c0ca;--line:#3e4855;--accent:#f4b58a;--pepper:#dba078}
+.login-google{margin-top:.65rem;min-width:min(100%,26rem)}
+.rhyme-list{display:flex;gap:.35rem;flex-wrap:wrap}
+.rhyme-list button{min-height:38px}
+#rhyme-output:not(:empty){display:grid;gap:.8rem;margin-top:.65rem}
+#rhyme-output h3{font-size:.9rem;margin-bottom:.35rem}
+.editor-options{margin:0;padding:0;border:0}
+.editor-options summary{color:var(--muted)}
+#poem-content{line-height:1.58}
+.focus-mode .editor-options{display:none}
+.studio-adjust input[type=file]{max-width:100%;min-width:0}
+.studio-adjust select{min-height:42px}
+.focus-mode > .settings-block{display:none}
