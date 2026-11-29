@@ -55,7 +55,7 @@ const essentials = [
 
 const base = new URL(self.registration.scope);
 const prefix = `marginalia:${base.pathname}:`;
-const cacheName = prefix + 'v15';
+const cacheName = prefix + 'v16';
 const shell = new URL('index.html', base).href;
 const urls = new Set(essentials.map(path => new URL(path, base).href));
 

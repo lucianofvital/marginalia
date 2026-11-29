@@ -18,3 +18,13 @@ test('rimas fonéticas distinguem abertura da vogal tônica e incluem fala popul
   assert.ok(rhymeMatches('perifa', words).exact.includes('tarifa'));
   assert.equal(rhymeMatches('escrevivênciainexistente', words).found, false);
 });
+
+test('a busca por vogais pode mostrar sons com consoantes diferentes e preservar o filtro de ritmo', () => {
+  const sample = { exemplo: 'e d u', modelo: 'e d u', aceno: 'e n u', apego: 'E g u', adeus: 'e w s', sapato: 'a t u' };
+  const result = rhymeMatches('Exemplo!', sample, 18, { includeAssonance: true, rhythm: 'same' });
+  assert.deepEqual(result.exact, ['modelo']);
+  assert.deepEqual(result.assonance, ['aceno', 'apego']);
+  assert.equal(result.near.includes('adeus'), false);
+  assert.equal(result.assonance.includes('sapato'), false);
+  assert.deepEqual(rhymeMatches('adeus', sample, 18, { rhythm: 'extended' }).exact, []);
+});

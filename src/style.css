@@ -327,3 +327,10 @@ summary{cursor:pointer;padding:.65rem 0}
 #slam-time{font-variant-numeric:tabular-nums;font-size:1.25rem}
 #slam-status{font-size:.85rem;color:var(--accent)}
 #voice-panel audio{display:block;max-width:100%;margin-top:.65rem}
+
+.word-list{display:flex;flex-wrap:wrap;gap:.5rem;padding:0;margin:.65rem 0;list-style:none}
+.word-list li{display:flex;align-items:center;border:1px solid var(--line);border-radius:.55rem;max-width:100%}
+.word-list button{overflow-wrap:anywhere}
+.word-list .secondary{border:0}
+.word-list [aria-pressed="true"]{color:var(--muted)}
+#word-status:not(:empty){margin:.65rem 0}

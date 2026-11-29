@@ -81,3 +81,10 @@ A revisão das regras SQL versionadas confirmou que a leitura e escrita de poema
 - Verificação em Chromium com janela de 390 px e microfone simulado. A busca por terminação, coleções, cronômetro, gravação, leitura do áudio salvo e configuração do Estúdio foram exercitados sem rede após a abertura inicial. Testes automatizados cobrem as rotas e o acesso offline aos novos módulos. Sem novas dependências ou migrações do banco.
 
 O histórico permite comparar o texto anterior com o atual antes de recuperar uma versão. O Perfil também permite abrir pelo Início ou pelo editor. É possível apagar a própria gravação no menu de recitação.
+
+
+## Laboratório de palavras — buscas por vogais e repertório pessoal
+
+O modo Vogais parecidas sugere palavras com sequência vocálica semelhante a partir da última vogal tônica, mesmo quando as consoantes mudam. O filtro conta sons vocálicos no final, conforme a pronúncia da base. Ele não conta sílabas gramaticais nem poéticas. Buscas recentes e sugestões guardadas ficam separadas por caderno. O histórico pode ser limpo na própria tela.
+
+O vocabulário continua sendo o mesmo arquivo comprimido. O mecanismo agrupa palavras pelo primeiro som do final tônico quando o vocabulário é usado pela primeira vez. A busca por final escrito permanece disponível separadamente. Nenhuma base, licença ou dependência nova.
