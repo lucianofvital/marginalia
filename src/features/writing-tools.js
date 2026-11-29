@@ -94,18 +94,6 @@ export function bindWritingTools(root, { record, records, mutate, notify, form, 
     return { from, to: next < 0 ? textarea.value.length : next };
   }
 
-  function updateVerse() {
-    const { from, to } = currentLine();
-    const line = textarea.value.slice(from, to).trim();
-    const count = line ? line.split(/\s+/).length : 0;
-    root.querySelector('#active-verse').textContent = count
-      ? `Verso atual · ${count} ${count === 1 ? 'palavra' : 'palavras'}`
-      : 'Busque uma palavra ou use o verso atual.';
-  }
-
-  for (const event of ['input', 'click', 'keyup', 'select', 'focus']) textarea.addEventListener(event, updateVerse);
-  updateVerse();
-
   root.querySelector('#rhyme-from-verse').onclick = () => {
     const { from, to } = currentLine();
     const selected = textarea.value.slice(textarea.selectionStart, textarea.selectionEnd);
@@ -118,7 +106,6 @@ export function bindWritingTools(root, { record, records, mutate, notify, form, 
       const text = selection?.[0] || word[0];
       target = { value: textarea.value, from: start, to: start + text.length };
       query.value = text;
-      rhymeForm.elements.mode.value = 'rhyme';
       rhymeForm.requestSubmit();
     } else target = null;
     query.focus();
@@ -130,19 +117,14 @@ export function bindWritingTools(root, { record, records, mutate, notify, form, 
     const button = rhymeForm.querySelector('button');
     const word = query.value.trim();
     if (!word || button.disabled) return;
-    const mode = rhymeForm.elements.mode.value;
     const requestedTarget = target;
     button.disabled = true;
     output.replaceChildren();
     status.textContent = 'Buscando sugestões…';
     try {
-      const { findRhymes, findEndings } = await import('../rhymes.js');
-      const result = mode === 'spelling' ? null : await findRhymes(word, { includeAssonance: mode === 'vowels' });
-      if (result && !result.found) { status.textContent = 'Essa pronúncia ainda não está na base. Experimente outra palavra ou busque por letras finais.'; return; }
-      const groups = mode === 'spelling' ? [['Mesmas letras no final', await findEndings(word)]]
-        : mode === 'vowels' ? [['Vogais parecidas', result.assonance]]
-        : [['Rimas perfeitas', result.exact], ['Rimas aproximadas', result.near]];
-      status.textContent = requestedTarget ? 'Toque numa sugestão para testar no verso.' : 'Toque numa sugestão para inserir no poema.';
+      const { searchRhymeGroups } = await import('../rhymes.js');
+      const groups = await searchRhymeGroups(word);
+      status.textContent = groups.length ? '' : 'Nenhuma rima encontrada. Experimente outra palavra.';
       for (const [label, words] of groups) {
         const section = document.createElement('section');
         const heading = document.createElement('h3');
@@ -150,7 +132,6 @@ export function bindWritingTools(root, { record, records, mutate, notify, form, 
         section.append(heading);
         const list = document.createElement('div');
         list.className = 'rhyme-list';
-        if (!words.length) list.textContent = 'Nenhuma sugestão.';
         for (const suggestion of words) {
           const chip = document.createElement('button');
           chip.type = 'button';
@@ -172,7 +153,6 @@ export function bindWritingTools(root, { record, records, mutate, notify, form, 
             }
             status.textContent = suggestion + ' entrou no verso.';
             change();
-            updateVerse();
             textarea.focus();
           };
           list.append(chip);

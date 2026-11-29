@@ -62,7 +62,7 @@ export function home(root, { records }) {
 export function archive(root, { records, id, mutate }) {
   const trash = id === 'lixeira';
   const groupDefault = id === 'fragmentos' ? 'fragment' : id === 'favoritos' ? 'favorite' : trash ? 'trash' : filters.group;
-  root.innerHTML = `${header('CATÁLOGO PESSOAL', 'Acervo<span>.</span>', '<details class="archive-more"><summary>Mais</summary><a class="back" href="#palco">Repertórios e Palco</a> · <a class="back" href="#palavras">Laboratório de palavras</a> · <a class="back" href="#colecoes">Coleções</a></details>')}
+  root.innerHTML = `${header('CATÁLOGO PESSOAL', 'Acervo<span>.</span>', '<details class="archive-more"><summary>Mais</summary><a class="back" href="#palco">Repertórios e Palco</a> · <a class="back" href="#palavras">Laboratório de rimas</a> · <a class="back" href="#colecoes">Coleções</a></details>')}
     <div class="archive-tools">
       <label class="search">${icon('search')}<span class="sr">Buscar poemas</span><input type="search" id="query" placeholder="Buscar título, verso ou palavra" value="${esc(filters.query)}"></label>
       <label class="archive-filter"><span class="sr">Filtrar acervo</span><select id="group">${options({ '': 'Todos os poemas', favorite: 'Favoritos', finished: 'Finalizados', working: 'Em construção', fragment: 'Fragmentos', review: 'A classificar', trash: 'Lixeira' }, groupDefault)}</select></label>

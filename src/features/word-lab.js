@@ -1,6 +1,6 @@
 import { notebookKey } from '../data.js';
 import { header } from '../ui.js';
-import { findRhymes, findEndings } from '../rhymes.js';
+import { searchRhymeGroups } from '../rhymes.js';
 
 function readList(key, valid) {
   try {
@@ -10,12 +10,11 @@ function readList(key, valid) {
 }
 
 export function wordLab(root) {
-  root.innerHTML = `${header('', 'Laboratório de palavras<span>.</span>')}
-    <form class="repertoire-form" id="word-lab">
-      <label>Buscar por<select name="mode"><option value="sound">Som da palavra</option><option value="spelling">Terminação escrita</option><option value="vowels">Vogais parecidas</option></select></label>
-      <label>Palavra ou terminação<input name="word" required maxlength="80" autocomplete="off"></label>
-      <label id="word-rhythm">Ritmo da rima<select name="rhythm"><option value="all">Qualquer ritmo</option><option value="same">Mesmo número de sons de vogal</option><option value="extended">Dois ou mais sons de vogal</option></select></label>
-      <button class="primary">Buscar</button>
+  root.innerHTML = `${header('', 'Laboratório de rimas<span>.</span>')}
+    <form class="rhyme-search" id="word-lab">
+      <label class="sr" for="lab-word">Palavra</label>
+      <input id="lab-word" name="word" placeholder="Digite uma palavra" required maxlength="80" autocomplete="off">
+      <button class="primary">Buscar rimas</button>
     </form>
     <p id="word-status" role="status"></p><div id="word-results"></div>
     <details class="settings-block"><summary>Buscas recentes</summary><ul id="word-history" class="word-list"></ul><button id="clear-word-history" class="text-button" type="button" hidden>Limpar buscas</button></details>
@@ -23,7 +22,7 @@ export function wordLab(root) {
   const key = notebookKey('palavras');
   const historyKey = notebookKey('buscas-palavras');
   let saved = readList(key, word => typeof word === 'string');
-  let recent = readList(historyKey, item => typeof item?.word === 'string' && ['sound', 'spelling', 'vowels'].includes(item.mode));
+  let recent = [...new Set(readList(historyKey, item => typeof item?.word === 'string').map(item => item.word))].slice(0, 8);
   const list = root.querySelector('#saved-words');
   const history = root.querySelector('#word-history');
   const clear = root.querySelector('#clear-word-history');
@@ -45,11 +44,8 @@ export function wordLab(root) {
     control.onclick = action;
     return control;
   }
-  function search(word, mode = 'sound', rhythm = 'all') {
+  function search(word) {
     form.elements.word.value = word;
-    form.elements.mode.value = mode;
-    form.elements.rhythm.value = rhythm;
-    form.elements.mode.onchange();
     form.elements.word.focus();
     form.requestSubmit();
   }
@@ -82,13 +78,12 @@ export function wordLab(root) {
     drawSaved();
     status.textContent = word + ' foi guardada no seu banco.';
   }
-  const modeLabels = { sound: 'Som', spelling: 'Letras finais', vowels: 'Vogais' };
   function drawHistory() {
     history.replaceChildren();
     clear.hidden = !recent.length;
-    for (const { word, mode, rhythm } of recent) {
+    for (const word of recent) {
       const row = document.createElement('li');
-      row.append(button(word + ' · ' + modeLabels[mode], () => search(word, mode, rhythm)));
+      row.append(button(word, () => search(word)));
       history.append(row);
     }
   }
@@ -104,14 +99,9 @@ export function wordLab(root) {
     saveWord(word);
     if (saved.includes(word)) personal.reset();
   };
-  form.elements.mode.onchange = () => {
-    root.querySelector('#word-rhythm').hidden = form.elements.mode.value === 'spelling';
-  };
   form.onsubmit = async event => {
     event.preventDefault();
     const word = form.elements.word.value.trim().toLocaleLowerCase('pt-BR').normalize('NFC');
-    const mode = form.elements.mode.value;
-    const rhythm = mode === 'spelling' ? 'all' : form.elements.rhythm.value;
     const submit = form.querySelector('button');
     if (submit.disabled || !word) return;
     submit.disabled = true;
@@ -119,15 +109,10 @@ export function wordLab(root) {
     results.replaceChildren();
     relatedButtons.clear();
     try {
-      const result = mode === 'spelling' ? null : await findRhymes(word, { rhythm, includeAssonance: mode === 'vowels' });
-      const groups = mode === 'spelling' ? [['Mesmas letras no final', await findEndings(word)]]
-        : mode === 'vowels' ? [['Vogais parecidas', result.assonance]]
-        : [['Rimas perfeitas', result.exact], ['Rimas aproximadas', result.near]];
-      const next = [{ word, mode, rhythm }, ...recent.filter(item => item.word !== word || item.mode !== mode || (item.rhythm || 'all') !== rhythm)].slice(0, 8);
-      if (write(historyKey, next)) { recent = next; drawHistory(); }
-      if (result && !result.found) { status.textContent = 'Essa pronúncia ainda não está no vocabulário.'; return; }
-      const count = groups.reduce((total, [, words]) => total + words.length, 0);
-      status.textContent = count ? `${count} sugestões exibidas.` : 'Nenhuma sugestão para esta busca.';
+      const groups = await searchRhymeGroups(word);
+      const next = [word, ...recent.filter(item => item !== word)].slice(0, 8);
+      if (write(historyKey, next.map(word => ({ word })))) { recent = next; drawHistory(); }
+      status.textContent = groups.length ? '' : 'Nenhuma rima encontrada. Experimente outra palavra.';
       for (const [label, words] of groups) {
         const section = document.createElement('section');
         section.className = 'settings-block';
@@ -135,28 +120,15 @@ export function wordLab(root) {
         heading.textContent = label;
         const list = document.createElement('ul');
         list.className = 'word-list';
-        if (!words.length) list.hidden = true;
         for (const word of words) {
           const row = document.createElement('li');
           const save = button('', () => saveWord(word), 'text-button');
           save.setAttribute('aria-label', 'Guardar ' + word + ' no banco de palavras');
           relatedButtons.set(word, [...(relatedButtons.get(word) || []), save]);
-          row.append(button(word, () => search(word, mode === 'spelling' ? 'sound' : mode, rhythm)), save);
+          row.append(button(word, () => search(word)), save);
           list.append(row);
         }
-        section.append(heading);
-        if (mode === 'vowels') {
-          const hint = document.createElement('p');
-          hint.className = 'muted';
-          hint.textContent = 'A partir da vogal mais forte, a sequência de vogais se parece, mesmo quando as consoantes mudam.';
-          section.append(hint);
-        }
-        section.append(list);
-        if (!words.length) {
-          const empty = document.createElement('p');
-          empty.textContent = 'Nenhuma sugestão.';
-          section.append(empty);
-        }
+        section.append(heading, list);
         results.append(section);
       }
       drawSaved();

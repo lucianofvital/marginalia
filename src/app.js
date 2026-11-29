@@ -101,7 +101,7 @@ function render(keepScroll = false) {
     displayed = view;
     const section = ['entrar', 'privacidade'].includes(page) ? 'perfil' : ['ler', 'expressao', 'palco', 'ensaio', 'palavras', 'colecoes'].includes(page) ? 'acervo' : page;
     const sectionName = destinations.find(([key]) => key === section)[1];
-    document.querySelector('#location').textContent = page === 'colecoes' ? 'Coleções' : page === 'palavras' ? 'Laboratório de palavras' : page === 'entrar' ? 'Conta' : page === 'privacidade' ? 'Privacidade' : sectionName;
+    document.querySelector('#location').textContent = page === 'colecoes' ? 'Coleções' : page === 'palavras' ? 'Laboratório de rimas' : page === 'entrar' ? 'Conta' : page === 'privacidade' ? 'Privacidade' : sectionName;
     document.title = document.querySelector('#location').textContent + ' — Marginalia';
     if (nav.dataset.section !== section) nav.innerHTML = destinations.map(([key, name, symbol]) => `<a class="nav-link" href="#${key}" ${section === key ? 'aria-current="page"' : ''}>${icon(symbol)}<span>${name}</span></a>`).join('');
     nav.dataset.section = section;

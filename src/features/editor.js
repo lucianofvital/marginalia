@@ -28,14 +28,12 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
     </form>
     <aside class="rhyme-desk" aria-labelledby="rhyme-title">
       <h2 id="rhyme-title">Laboratório de rimas</h2>
-      <p id="active-verse" class="muted"></p>
-      <form id="rhyme-form" class="repertoire-form">
-        <label>Palavra<input name="word" required maxlength="80" autocomplete="off"></label>
-        <label>Buscar por<select name="mode"><option value="rhyme">Rimas por som</option><option value="vowels">Vogais parecidas</option><option value="spelling">Letras finais</option></select></label>
+      <form id="rhyme-form" class="rhyme-search">
+        <label class="sr" for="rhyme-word">Palavra</label>
+        <input id="rhyme-word" name="word" placeholder="Digite uma palavra" required maxlength="80" autocomplete="off">
         <button class="secondary">Buscar rimas</button>
       </form>
       <p id="rhyme-status" role="status"></p><div id="rhyme-output"></div>
-      <a class="back" href="#palavras">Histórico e banco de palavras</a>
     </aside></div>
     ${voicePanel('Áudio do poema', !poem)}
     <div class="install-slot"></div>

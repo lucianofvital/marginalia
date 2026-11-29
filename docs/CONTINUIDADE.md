@@ -96,3 +96,7 @@ O Laboratório de rimas fica na tela Escrever, ao lado do texto em telas largas 
 Em Áudio do poema, após salvar um verso, é possível gravar ou importar um arquivo de até 30 MB. O áudio pode ser ouvido e baixado na escrita e na leitura. Em navegadores que permitem compartilhar arquivos, há também Compartilhar áudio. Cada poema tem um áudio neste navegador. A substituição e a exclusão pedem confirmação.
 
 13 testes automatizados passaram. Verificação em Chromium a 320 px e 1440 px, sem rede após o carregamento inicial, cobriu troca de rima no mesmo verso, proteção contra troca após edição do texto, importação de WAV, leitura do arquivo e download após reabertura. Compartilhamento nativo ainda requer verificação em dispositivos reais.
+
+## Busca única no Laboratório de rimas
+
+O editor e a tela de rimas exibem um campo e um botão para pesquisar. Cada busca reúne rimas perfeitas, rimas aproximadas, vogais parecidas e letras finais iguais. Categorias vazias não ocupam espaço. Buscas antigas continuam disponíveis por palavra no histórico. O atalho Rimar verso usa a mesma busca. Conferido offline no Chromium a 320 px.

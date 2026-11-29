@@ -81,3 +81,19 @@ export async function findEndings(query) {
   if (!/^\p{L}{1,40}$/u.test(suffix)) return [];
   return Object.keys(await loadDictionary()).filter(word => word.endsWith(suffix)).slice(0, 40);
 }
+
+export async function searchRhymeGroups(query) {
+  const word = query.trim().toLocaleLowerCase('pt-BR').normalize('NFC').match(/[\p{L}\p{M}]+/gu)?.at(-1) || '';
+  if (!word) return [];
+  const suffix = query.trim().startsWith('-') ? word : [...word].slice(-3).join('');
+  const [rhymes, written] = await Promise.all([
+    findRhymes(word, { includeAssonance: true }),
+    findEndings(suffix)
+  ]);
+  return [
+    ['Rimas perfeitas', rhymes.exact],
+    ['Rimas aproximadas', rhymes.near],
+    ['Vogais parecidas', rhymes.assonance],
+    ['Letras finais iguais', written.filter(candidate => candidate !== word)]
+  ].filter(([, words]) => words.length);
+}
