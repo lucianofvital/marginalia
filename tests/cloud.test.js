@@ -60,7 +60,10 @@ test('primeira sincronização envia autoria, recebe alterações e preserva as 
   const changed = rows.get(poem.id);
   changed.content = 'Mudança remota posterior';
   await poems.save(stored, { content: 'Mudança local posterior' });
-  assert.deepEqual((await syncPoems(client, project)).conflicts, ['Meu poema']);
+  const [conflict] = (await syncPoems(client, project)).conflicts;
+  assert.equal(conflict.title, 'Meu poema');
+  assert.equal(conflict.local.content, 'Mudança local posterior');
+  assert.equal(conflict.remote.content, 'Mudança remota posterior');
   assert.equal(rows.get(poem.id).content, 'Mudança remota posterior');
   assert.equal((await poems.all()).find(item => item.id === poem.id).content, 'Mudança local posterior');
   await assert.rejects(syncPoems(client, 'https://different.supabase.co'), /vinculado/);

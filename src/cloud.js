@@ -86,14 +86,15 @@ export async function syncPoems(client, url, repository = poems, state = cloudSt
       mine ? fingerprint(mine) : null, theirs ? fingerprint(theirs) : null, state.get(id)
     ]);
     const action = syncDirection(localHash, remoteHash, baseline);
+    const title = mine?.title || theirs?.title || 'Sem título';
     if (action === 'conflict') {
-      result.conflicts.push(mine?.title || theirs?.title || 'Sem título');
+      result.conflicts.push({ id, title, local: mine, remote: theirs });
       continue;
     }
     if (action === 'pull') {
       if (pushOnly) { result.deferred++; continue; }
       if (!await repository.applyCloud(theirs, mine)) {
-        result.conflicts.push(mine?.title || theirs.title || 'Sem título');
+        result.conflicts.push({ id, title, stale: true });
         continue;
       }
       result.received++;
@@ -105,7 +106,7 @@ export async function syncPoems(client, url, repository = poems, state = cloudSt
         : client.from('poems').update(fields).eq('owner_id', owner).eq('id', id).eq('revision', row.revision);
       const { data, error } = await query.select('id');
       if (error || data.length !== 1) {
-        if (error?.code === '23505' || !error) result.conflicts.push(mine.title || 'Sem título');
+        if (error?.code === '23505' || !error) result.conflicts.push({ id, title, stale: true });
         else result.failed++;
         continue;
       }

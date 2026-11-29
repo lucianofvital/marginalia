@@ -23,11 +23,17 @@
 - Estúdio de peças com três composições, três formatos e exportação PNG de cada página. A paginação respeita estrofes que cabem inteiras.
 - Página de autor separada, com versões públicas escolhidas pelo autor e acesso sem login. A publicação requer a migração e habilitação da conta.
 
+## Verificações de continuidade
+
+- No Chrome, o Estúdio iniciou o download de PNG nos formatos 1080 × 1080, 1080 × 1350 e 1080 × 1920 com um poema fictício. A conferência visual em celular segue pendente.
+- O formulário de login está em Perfil → Conta e backup.
+- Em Conta e backup → Atualizar agora, divergências permitem comparar as duas versões. Os textos permanecem separados até revisão manual.
+
 ## Ponto de retomada
 
 1. Validar em celular e computador usando a conta real, incluindo reabertura sem rede e sincronização de poemas após edição.
 2. Habilitar a página pública com a migração `supabase/002_publication.sql`. Consultar o [guia do Supabase](SUPABASE.md).
-3. Validar PNGs nos três formatos e comparar legibilidade em celular. Iterar o design com exemplos escolhidos pelo autor.
-4. Avaliar uma interface para comparar e resolver as divergências de sincronização.
+3. Comparar a legibilidade dos PNGs em celular e iterar o design com exemplos escolhidos pelo autor.
+4. Avaliar ações de resolução após a comparação de divergências, com confirmação e proteção contra alterações simultâneas.
 
 A conversa pode ser retomada com **Continue a partir de docs/CONTINUIDADE.md no repositório lucianofvital/marginalia**.

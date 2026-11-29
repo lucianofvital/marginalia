@@ -80,9 +80,38 @@ export function bindCloud(root, refreshCloud) {
     sync.textContent = 'Atualizar agora';
     refreshCloud?.(result);
     status.textContent = `Enviados: ${result.sent}. Recebidos: ${result.received}. Divergências preservadas: ${result.conflicts.length}. Falhas: ${result.failed}.`;
-    for (const title of result.conflicts) {
+    for (const conflict of result.conflicts) {
       const entry = document.createElement('li');
-      entry.textContent = title;
+      const comparison = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = conflict.title;
+      comparison.append(summary);
+      if (conflict.stale) {
+        const message = document.createElement('p');
+        message.textContent = 'O poema mudou durante a sincronização. Clique em Atualizar agora para comparar as versões atuais.';
+        comparison.append(message);
+      } else {
+        const versions = document.createElement('div');
+        versions.className = 'conflict-versions';
+        for (const [label, poem] of [['Neste dispositivo', conflict.local], ['Na nuvem', conflict.remote]]) {
+          const section = document.createElement('section');
+          const heading = document.createElement('h3');
+          const title = document.createElement('strong');
+          const text = document.createElement('p');
+          heading.textContent = label;
+          title.textContent = poem?.title || (poem ? 'Sem título' : 'Cópia ausente');
+          text.textContent = poem?.content || '';
+          section.append(heading, title, text);
+          if (poem?.deletedAt) {
+            const deleted = document.createElement('small');
+            deleted.textContent = 'Na lixeira';
+            section.append(deleted);
+          }
+          versions.append(section);
+        }
+        comparison.append(versions);
+      }
+      entry.append(comparison);
       conflicts.append(entry);
     }
   });

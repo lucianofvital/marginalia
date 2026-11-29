@@ -207,3 +207,8 @@ summary{cursor:pointer;padding:.65rem 0}
 .public-author{max-width:810px}
 .public-author article{margin-block:1rem}
 .public-author .reader h2{font:700 clamp(2rem,6vw,3.8rem)/1.1 var(--display);margin-bottom:1rem}
+
+.conflict-versions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.65rem}
+.conflict-versions section{min-width:0;border:1px solid var(--line);padding:.65rem;overflow-wrap:anywhere}
+.conflict-versions h3{font-size:.92rem;color:var(--accent);margin-bottom:.35rem}
+.conflict-versions p{white-space:pre-wrap;margin-top:.35rem}
