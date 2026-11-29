@@ -57,6 +57,13 @@ test('criação, edição, releitura, busca, favoritos, lixeira e palco pelas ro
     await wait(() => location.hash.startsWith('#criar/') && !$('#read-link').hidden);
     const poemId = location.hash.split('/')[1];
     await open('#inicio', '#quick');
+    assert.match($('.home-resume').textContent, /Um poema de teste/);
+    assert.equal($('.home-resume .primary').getAttribute('href'), '#criar/' + poemId);
+    input('#home-query', 'MEMORIA');
+    $('#home-search').requestSubmit();
+    await wait(() => $('#query'));
+    assert.equal($('#query').value, 'MEMORIA');
+    assert.ok($('#results [data-poem="' + poemId + '"]'));
     await open('#criar/' + poemId, '#poem-content');
     assert.equal($('#poem-content').value, content);
     const edited = content + '\nVerso único.';

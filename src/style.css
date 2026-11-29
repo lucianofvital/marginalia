@@ -49,6 +49,14 @@ main{max-width:1240px;margin:auto;padding:clamp(1.7rem,4.6vw,4.2rem) clamp(1rem,
 .welcome .page-heading{margin-bottom:1.05rem}
 .welcome p:not(.eyebrow),.muted{color:var(--muted)}
 .welcome p:not(.eyebrow){font-size:clamp(1rem,2vw,1.14rem)}
+.home-search{margin:1.3rem 0 1.2rem}
+.home-search .secondary{flex:none;margin-block:.3rem;padding-inline:.65rem}
+.home-resume{border:1px solid var(--line);border-left:3px solid var(--pepper);background:var(--panel);padding:clamp(.85rem,3vw,1.35rem)}
+.home-resume h2{font:700 clamp(1.45rem,4vw,2rem)/1.12 var(--display);margin-bottom:.7rem}
+.resume-poem{display:flex;align-items:end;justify-content:space-between;gap:.85rem 1.2rem;flex-wrap:wrap}
+.resume-content{flex:1 1 18rem;min-width:0}
+.resume-content h3{font:700 clamp(1.35rem,3vw,1.7rem)/1.25 var(--display);margin:.35rem 0}
+.resume-content p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font:500 1.18rem/1.3 var(--poem);white-space:pre-wrap;overflow-wrap:anywhere}
 .quick{display:flex;align-items:center;gap:.65rem;padding:.43rem .45rem .43rem .75rem;border:1px solid var(--line);background:var(--panel);margin:1.5rem 0 2rem}
 .quick label{color:var(--accent)}
 .quick input{flex:1;background:transparent;border:0;padding:.45rem .1rem!important}

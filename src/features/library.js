@@ -7,14 +7,29 @@ export function home(root, { records }) {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
   const fragments = active.filter(poem => poem.status === 'fragment');
-  const draft = active.find(poem => poem.status === 'draft' || poem.status === 'developing');
+  const drafts = active.filter(poem => !poem.archiveLocked && ['draft', 'developing'].includes(poem.status));
+  const draft = drafts.find(poem => !poem.demo) || drafts[0];
   const favorites = active.filter(poem => poem.favorite);
   const memory = [...active].filter(poem => poem !== highlight).sort((a, b) => (a.lastOpenedAt || a.createdAt).localeCompare(b.lastOpenedAt || b.createdAt))[0];
   root.innerHTML = `
     <section class="welcome">${header('CADERNO DE CHICO PRETO', 'A palavra<br>vive aqui<span>.</span>')}
     <p>${greeting}, Chico. O que te atravessa hoje?</p></section>
+    <form class="search home-search" id="home-search">
+      <label for="home-query">${icon('search')}<span class="sr">Buscar no acervo</span></label>
+      <input id="home-query" type="search" placeholder="Busque um título, verso ou sentimento" required>
+      <button class="secondary" type="submit">Buscar</button>
+    </form>
+    <section class="home-resume" aria-labelledby="resume-heading">
+      <h2 id="resume-heading">Continuar de onde parei</h2>
+      ${draft ? `<div class="resume-poem"><div class="resume-content">
+        <div class="reader-meta">${badge(draft)}${demo(draft)}</div>
+        <h3>${title(draft)}</h3>
+        <p>${esc(draft.content.trim() || 'O rascunho está em branco.')}</p>
+        </div><a class="primary" href="#criar/${encodeURIComponent(draft.id)}">Continuar escrevendo</a></div>`
+        : `<div class="resume-poem"><p class="muted">Seus rascunhos em andamento aparecem aqui.</p><a class="primary" href="#criar">Começar um poema</a></div>`}
+    </section>
     <form class="quick" id="quick"><label for="quick-content">${icon('pen')}<span class="sr">Criação rápida</span></label><input id="quick-content" name="content" placeholder="Escreva um verso, uma ideia, um começo…" autocomplete="off"><button class="primary" type="submit">${icon('plus')} Criar</button></form>
-    <div class="section-head"><h2>Em destaque</h2><a href="#acervo">Ver acervo</a></div>
+    <div class="section-head"><h2>Do acervo</h2><a href="#acervo">Ver acervo</a></div>
     ${highlight ? `<a href="#ler/${encodeURIComponent(highlight.id)}" class="feature" data-poem="${esc(highlight.id)}">
       <div class="feature-paper"></div><img src="./assets/print.svg" class="print" alt="">
       <div class="feature-content"><div class="feature-label">${badge(highlight)}${demo(highlight)}</div>
@@ -24,12 +39,18 @@ export function home(root, { records }) {
     <div class="section-head"><h2>Fragmentos recentes</h2><a href="#acervo/fragmentos">Ver fragmentos</a></div>
     <div class="cards">${fragments.slice(0, 3).map(card).join('') || empty('Os fragmentos que você criar aparecem aqui.')}</div>
     <div class="home-links">
-      ${draft ? `<a href="#criar/${encodeURIComponent(draft.id)}"><span>RETOMAR RASCUNHO</span><strong>${title(draft)}</strong><small>Tem palavra esperando continuação.</small></a>` : ''}
       ${memory ? `<a href="#ler/${encodeURIComponent(memory.id)}"><span>MEMÓRIA DO ACERVO</span><strong>${title(memory)}</strong><small>Reencontre um verso.</small></a>` : ''}
       <a href="#palco"><span>MODO PALCO</span><strong>Preparar repertório</strong><small>Qual poema vai ocupar a roda?</small></a>
     </div>
     ${favorites.length ? `<div class="section-head"><h2>Favoritos</h2><a href="#acervo/favoritos">Ver favoritos</a></div><div class="cards">${favorites.slice(0, 3).map(card).join('')}</div>` : ''}
   `;
+  root.querySelector('#home-search').onsubmit = event => {
+    event.preventDefault();
+    const query = root.querySelector('#home-query').value.trim();
+    if (!query) return;
+    Object.assign(filters, { query, category: '', status: '' });
+    location.hash = 'acervo';
+  };
   const input = root.querySelector('#quick-content');
   input.value = sessionStorage.getItem('marginalia-quick') || '';
   input.oninput = () => sessionStorage.setItem('marginalia-quick', input.value);
