@@ -1,7 +1,7 @@
 import { bindVoice, voicePanel } from './voice.js';
 import { bindWritingTools } from './writing-tools.js';
 import { newPoem, notebookKey, poems, statuses } from '../data.js';
-import { date, download, empty, esc, options } from '../ui.js';
+import { date, download, empty, esc, icon, options } from '../ui.js';
 export function editor(root, { id, poem, records, mutate, notify, inviteInstall }) {
   if (id && (!poem || poem.deletedAt)) { root.innerHTML = empty('Poema indisponível.'); return; }
   if (poem?.archiveLocked || poem?.status === 'finished') {
@@ -19,15 +19,15 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
     <div class="writing-workspace"><form class="editor" id="writing">
       <div class="editor-fields"><label for="poem-title" class="sr">Título do poema</label><input id="poem-title" name="title" class="poem-title" placeholder="Título do poema" autocomplete="off">
       <label for="poem-content" class="sr">Versos</label><textarea name="content" id="poem-content" placeholder="Escreva seu primeiro verso…" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea></div>
-      <div class="editor-bar"><div><span id="counts"></span><span id="reading-time"></span><span id="save-state" aria-live="polite"></span></div><div class="actions"><button class="secondary" id="rhyme-from-verse" type="button">Rimar verso</button><a id="read-link" class="text-button" hidden>Ler poema</a><button class="primary" type="submit">Salvar</button></div></div>
+      <div class="editor-bar"><div><span id="counts"></span><span id="reading-time"></span><span id="save-state" aria-live="polite"></span></div><div class="actions"><button class="secondary" id="rhyme-from-verse" type="button">Rimar verso</button><a id="read-link" class="text-button" hidden>Ler poema</a></div></div>
       <details class="editor-options"><summary>Detalhes do poema</summary><div class="editor-details">
       <label>Estado<select name="status">${options(Object.fromEntries(Object.entries(statuses).filter(([key]) => key !== 'finished')), record.status)}</select></label>
       <label>Categoria<input name="category" value="${esc(record.category)}" autocomplete="off"></label>
       <label>Sentimentos e tags, separados por vírgula<input name="tags" placeholder="saudade, raiva, pertencimento" value="${esc(record.tags.join(', '))}" autocomplete="off"></label>
       </div><button class="secondary" type="button" id="finalize">Finalizar poema</button></details>
     </form>
-    <aside class="rhyme-desk" aria-labelledby="rhyme-title">
-      <h2 id="rhyme-title">Laboratório de rimas</h2>
+    <aside id="writing-rhymes" class="rhyme-desk" aria-labelledby="rhyme-title">
+      <div class="rhyme-heading"><h2 id="rhyme-title">Laboratório de rimas</h2><button class="icon-button" id="rhyme-close" type="button" aria-label="Fechar rimas">×</button></div>
       <form id="rhyme-form" class="rhyme-search">
         <label class="sr" for="rhyme-word">Palavra</label>
         <input id="rhyme-word" name="word" placeholder="Digite uma palavra" required maxlength="80" autocomplete="off">
@@ -50,7 +50,15 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
     <details class="settings-block"><summary>Banco de fragmentos</summary><label>Buscar fragmentos <input id="fragment-search" type="search"></label><div id="fragment-bank"></div></details>
     <details class="settings-block"><summary>Juntar ideias de rascunhos</summary><p class="muted">Selecione um trecho ou insira o texto todo.</p><div id="draft-bank"></div></details>
     <details id="versions"><summary>Histórico de versões</summary><div id="history"></div></details>
-    </details></section>`;
+    </details>
+    <div class="writing-dock">
+      <button class="secondary writing-rhyme-toggle" id="writing-rhyme-toggle" type="button" aria-controls="writing-rhymes" aria-expanded="false">${icon('search')} Rimas</button>
+      <div class="writing-dock-actions" role="group" aria-label="Ações de escrita">
+        <button class="icon-button" id="writing-attach" type="button" title="Anexar áudio" aria-label="Anexar áudio">${icon('plus')}</button>
+        <button class="icon-button" id="writing-mic" type="button" title="Gravar voz" aria-label="Gravar voz">${icon('mic')}</button>
+        <button class="primary writing-submit" type="submit" form="writing" title="Salvar poema">${icon('send')}<span>Salvar</span></button>
+      </div>
+    </div></section>`;
   const form = root.querySelector('form');
   form.elements.title.value = record.title;
   form.elements.content.value = record.content;
@@ -69,6 +77,47 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
   let persisted = Boolean(poem);
   let revision = 0;
   let cleanupVoice = poem ? bindVoice(root, poem) : null;
+  const rhymePanel = root.querySelector('#writing-rhymes');
+  const rhymeToggle = root.querySelector('#writing-rhyme-toggle');
+  const compactLayout = matchMedia('(max-width: 1099px)');
+  function setRhymes(open) {
+    rhymePanel.classList.toggle('rhyme-open', open);
+    rhymeToggle.setAttribute('aria-expanded', String(open));
+  }
+  rhymeToggle.onclick = () => {
+    const open = !rhymePanel.classList.contains('rhyme-open');
+    setRhymes(open);
+    if (open) root.querySelector('#rhyme-word').focus();
+  };
+  root.querySelector('#rhyme-close').onclick = () => { setRhymes(false); rhymeToggle.focus(); };
+  rhymePanel.onkeydown = event => {
+    if (event.key === 'Escape' && compactLayout.matches) { setRhymes(false); rhymeToggle.focus(); }
+  };
+  root.querySelector('#rhyme-from-verse').addEventListener('click', () => setRhymes(true));
+  const voicePanelNode = root.querySelector('#voice-panel');
+  const startVoice = root.querySelector('#voice-start');
+  const stopVoice = root.querySelector('#voice-stop');
+  const mic = root.querySelector('#writing-mic');
+  const attach = root.querySelector('#writing-attach');
+  function syncVoiceActions() {
+    const label = stopVoice.hidden ? 'Gravar voz' : 'Parar gravação';
+    mic.innerHTML = icon(stopVoice.hidden ? 'mic' : 'stop');
+    mic.title = label;
+    mic.setAttribute('aria-label', label);
+  }
+  const observer = new window.MutationObserver(syncVoiceActions);
+  observer.observe(stopVoice, { attributes: true, attributeFilter: ['hidden'] });
+  function useVoice(control) {
+    if (!persisted) { notify('Escreva e salve um verso para adicionar áudio.'); return; }
+    voicePanelNode.open = true;
+    const unavailable = control.disabled;
+    control.click();
+    if (unavailable) {
+      voicePanelNode.scrollIntoView?.({ block: 'nearest' });
+    }
+  }
+  attach.onclick = () => useVoice(root.querySelector('#voice-import'));
+  mic.onclick = () => useVoice(stopVoice.hidden ? startVoice : stopVoice);
   function fields() {
     const data = new FormData(form);
     return { title: data.get('title'), content: data.get('content'), status: data.get('status'), category: data.get('category').trim(), tags: [...new Set(data.get('tags').split(',').map(tag => tag.trim()).filter(Boolean))] };
@@ -244,6 +293,7 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
     window.removeEventListener('pagehide', flush);
     document.removeEventListener('visibilitychange', flush);
     root.classList.remove('focus-mode');
+    observer.disconnect();
     cleanupVoice?.();
     await save();
   };

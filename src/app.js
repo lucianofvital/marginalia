@@ -12,11 +12,37 @@ import { profile } from './features/profile.js';
 import { expression } from './features/expression.js';
 import { destinations, route } from './router.js';
 import { capture, enter, motionSettings } from './motion.js';
-import { empty, icon } from './ui.js';
+import { empty, icon, title } from './ui.js';
 
 const root = document.querySelector('#main');
 const nav = document.querySelector('#nav');
 const theme = document.querySelector('#theme');
+const drawer = document.querySelector('#writing-drawer');
+const menu = document.querySelector('#writing-menu');
+const drawerNav = document.querySelector('#drawer-nav');
+const recentPanels = [document.querySelector('#desktop-recent'), document.querySelector('#mobile-recent')];
+menu.innerHTML = icon('menu');
+menu.onclick = () => drawer.showModal();
+drawer.onclick = event => {
+  if (event.target.closest('a[href]')) drawer.close();
+  else if (event.target === drawer && event.clientX > drawer.getBoundingClientRect().right) drawer.close();
+};
+const desktopLayout = matchMedia('(min-width: 800px)');
+desktopLayout.addEventListener('change', () => { if (desktopLayout.matches && drawer.open) drawer.close(); });
+
+function showRecent(records, id) {
+  const items = records.filter(item => !item.deletedAt && !item.demo && item.content.trim() &&
+    !item.archiveLocked && ['draft', 'developing'].includes(item.status))
+    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)).slice(0, 8);
+  const markup = `<h2>Escritos recentes</h2>${items.length ? `<ul>${items.map(item =>
+    `<li><a href="#criar/${encodeURIComponent(item.id)}" ${item.id === id ? 'aria-current="page"' : ''}>${title(item)}</a></li>`
+  ).join('')}</ul>` : '<p>Seus rascunhos aparecem aqui.</p>'}`;
+  for (const panel of recentPanels) {
+    if (panel.dataset.markup === markup) continue;
+    panel.innerHTML = markup;
+    panel.dataset.markup = markup;
+  }
+}
 let account;
 let notebookReady = false;
 const screens = { colecoes: null, palavras: null, entrar: login, privacidade: privacy, inicio: home, acervo: archive, criar: editor, ler: reader, palco: stage, perfil: profile, expressao: expression, design: null, ensaio: (root, context) => stage(root, { ...context, rehearsal: true }) };
@@ -45,6 +71,10 @@ async function mutate(poem, fields, message, version) {
   try {
     const record = await poems.save(poem, fields, version);
     notify(message);
+    if (version && document.body.dataset.writing === 'true') {
+      visibleRecords = [record, ...visibleRecords.filter(item => item.id !== record.id)];
+      showRecent(visibleRecords, record.id);
+    }
     if (!('lastOpenedAt' in fields) || version) {
       if (cloudEnabled() && navigator.onLine) document.querySelector('#connection').textContent = 'Salvo neste dispositivo';
       queueCloud();
@@ -98,13 +128,23 @@ function render(keepScroll = false) {
     visibleRecords = records;
     const poem = records.find(item => item.id === id);
     clean = screen(root, { records, poem, id, preferences, changeSettings, notify, mutate, reload, refreshCloud, queueCloud, account, inviteInstall, ...movement });
+    if (displayed !== view) root.scrollTop = 0;
     displayed = view;
+    const writing = page === 'criar' && Boolean(root.querySelector('#writing'));
+    document.body.dataset.writing = String(writing);
+    menu.hidden = !writing;
+    if (!writing && drawer.open) drawer.close();
+    showRecent(records, writing ? id : '');
     const section = ['entrar', 'privacidade'].includes(page) ? 'perfil' : ['ler', 'expressao', 'palco', 'ensaio', 'palavras', 'colecoes'].includes(page) ? 'acervo' : page;
     const sectionName = destinations.find(([key]) => key === section)[1];
     document.querySelector('#location').textContent = page === 'colecoes' ? 'Coleções' : page === 'palavras' ? 'Laboratório de rimas' : page === 'entrar' ? 'Conta' : page === 'privacidade' ? 'Privacidade' : sectionName;
     document.title = document.querySelector('#location').textContent + ' — Marginalia';
     if (nav.dataset.section !== section) nav.innerHTML = destinations.map(([key, name, symbol]) => `<a class="nav-link" href="#${key}" ${section === key ? 'aria-current="page"' : ''}>${icon(symbol)}<span>${name}</span></a>`).join('');
     nav.dataset.section = section;
+    if (drawerNav.dataset.section !== section) {
+      drawerNav.innerHTML = nav.innerHTML;
+      drawerNav.dataset.section = section;
+    }
     const hasLiveStage = ['palco', 'ensaio'].includes(page) && Boolean(root.querySelector('.live-stage:not([hidden])'));
     if (!keepScroll && !hasLiveStage) root.focus({ preventScroll: true });
     window.scrollTo(0, keepScroll ? positions.get(view) || window.scrollY : positions.get(view) || 0);

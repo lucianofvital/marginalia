@@ -100,3 +100,9 @@ Em Áudio do poema, após salvar um verso, é possível gravar ou importar um ar
 ## Busca única no Laboratório de rimas
 
 O editor e a tela de rimas exibem um campo e um botão para pesquisar. Cada busca reúne rimas perfeitas, rimas aproximadas, vogais parecidas e letras finais iguais. Categorias vazias não ocupam espaço. Buscas antigas continuam disponíveis por palavra no histórico. O atalho Rimar verso usa a mesma busca. Conferido offline no Chromium a 320 px.
+
+## Layout da tela Escrever
+
+O poema continua no centro da tela. Enquanto o conteúdo rola, o cabeçalho e a barra inferior ficam disponíveis. A barra salva o rascunho, abre o seletor de arquivos de áudio e inicia ou encerra uma gravação. Anexar ou gravar fica disponível após salvar um verso. A navegação lateral exibe os rascunhos mais recentes do caderno ativo e, no celular, abre pelo menu. O laboratório abre pelo botão flutuante em telas estreitas e fica ao lado do poema em telas largas.
+
+Verificado no Chromium a 320 px e 1440 px, incluindo rascunhos recentes, busca de rimas, seletor de arquivos, gravação com microfone simulado e barra fixa durante a rolagem.

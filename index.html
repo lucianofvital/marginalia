@@ -22,10 +22,12 @@
 <aside class="sidebar" aria-label="Marginalia">
 <a class="brand" href="#criar"><span class="brand-mark">M</span><span>Marginalia<span class="brand-dot">.</span><small>CADERNO DIGITAL</small></span></a>
 <nav id="nav" aria-label="Navegação principal"></nav>
+<section class="recent-writing" id="desktop-recent" aria-label="Escritos recentes"></section>
 <div class="sidebar-foot"><button id="theme" type="button"></button></div>
 </aside>
 <div class="workspace">
 <header class="topbar">
+<button id="writing-menu" class="icon-button" type="button" aria-label="Abrir menu" aria-haspopup="dialog" aria-controls="writing-drawer" hidden></button>
 <a href="#criar" class="mobile-brand">Marginalia<span>.</span></a><span id="location"></span>
 <div class="top-actions">
 <a class="account-entry" id="account-entry" href="#entrar"><strong id="account-label">Visitante</strong><span id="account-caption">Faça login e salve seus poemas</span></a>
@@ -39,6 +41,11 @@
 </aside>
 </div>
 </div>
+<dialog id="writing-drawer" aria-labelledby="drawer-title">
+<div class="drawer-heading"><h2 id="drawer-title">Marginalia<span>.</span></h2><form method="dialog"><button class="icon-button" aria-label="Fechar menu">×</button></form></div>
+<nav id="drawer-nav" aria-label="Navegação principal"></nav>
+<section class="recent-writing" id="mobile-recent" aria-label="Escritos recentes"></section>
+</dialog>
 <aside id="install-invite" class="install-invite" aria-labelledby="install-invite-title" hidden>
 <div><strong id="install-invite-title">Seu caderno, a um toque</strong><p>Tenha o Marginalia na tela de início ou na área de trabalho.</p></div>
 <button class="text-button" id="install-open" type="button">Como instalar</button>

@@ -10,6 +10,9 @@ const paths = {
  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2"/>',
  star: '<path d="m12 3 2.7 5.6 6.2.9-4.5 4.4 1 6.1-5.4-2.9-5.5 2.9 1-6.1L3 9.5l6.2-.9z"/>',
  search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',
+ menu: '<path d="M4 7h16M4 12h12M4 17h16"/>',
+ send: '<path d="M12 20V5m-6 6 6-6 6 6"/>',
+ stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
  plus: '<path d="M12 4v16M4 12h16"/>'
 };
 export const icon = name => `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${paths[name] || ''}</svg>`;

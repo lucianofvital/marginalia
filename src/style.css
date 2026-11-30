@@ -353,3 +353,69 @@ summary{cursor:pointer;padding:.65rem 0}
 .rhyme-search input{min-width:0}
 #word-results:not(:empty){margin-block:1rem}
 #word-lab{margin-bottom:1rem}
+
+#writing-menu,.recent-writing{display:none}
+#writing-drawer{
+  position:fixed;inset:0 auto 0 0;margin:0;width:min(20rem,calc(100% - 2rem));
+  height:100dvh;max-height:none;max-width:none;padding:1rem;
+  background:var(--bg);color:var(--ink);border:0;border-inline-end:1px solid var(--line);
+}
+#writing-drawer::backdrop{background:#0008}
+.drawer-heading,.rhyme-heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.drawer-heading h2{font:800 2rem/1 var(--display)}
+.drawer-heading h2 span{color:var(--accent)}
+#drawer-nav{display:grid;margin-block:1rem}
+#drawer-nav .nav-link{justify-content:flex-start;flex-direction:row;gap:.7rem;min-height:44px;font-size:.95rem;padding:.45rem .6rem;border-radius:.4rem}
+#drawer-nav .nav-link::before{display:none}
+.recent-writing{border-top:1px solid var(--line);margin-top:.9rem;padding-top:.8rem;min-height:0;overflow:auto}
+.recent-writing h2{font-size:.82rem;margin-bottom:.45rem;color:var(--muted)}
+.recent-writing p{font-size:.8rem;color:var(--muted)}
+.recent-writing ul{list-style:none;margin:0;padding:0}
+.recent-writing a{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:.55rem .45rem;border-radius:.4rem;font-size:.9rem}
+.recent-writing a:hover,.recent-writing a[aria-current]{background:var(--raised);color:var(--accent)}
+#writing-drawer .recent-writing{display:block}
+body[data-writing="true"]{--writing-sidebar:0px;--writing-dock-clearance:calc(5rem + env(safe-area-inset-bottom));overflow:hidden}
+body[data-writing="true"] .workspace{height:100dvh;display:flex;flex-direction:column;min-width:0}
+body[data-writing="true"] .topbar{flex:none}
+body[data-writing="true"] #main{
+  flex:1;min-height:0;width:100%;overflow:auto;overscroll-behavior:contain;
+  padding-top:clamp(.9rem,2.8vw,2.4rem);padding-bottom:calc(var(--writing-dock-clearance) + 2.5rem);
+}
+body[data-writing="true"] .app-footer{display:none}
+body[data-writing="true"] .privacy-note,body[data-writing="true"] #notice{bottom:var(--writing-dock-clearance)}
+.writing-heading h1{font-size:clamp(2.2rem,6vw,4.65rem)}
+.writing-heading::after{display:none}
+.writing-workspace .editor{box-shadow:none;padding-top:.75rem}
+.writing-workspace .editor textarea{min-height:clamp(13rem,42dvh,33rem);resize:none}
+.writing-dock{
+  position:fixed;z-index:6;inset:auto 0 0 var(--writing-sidebar);
+  display:flex;justify-content:center;pointer-events:none;
+  padding:.7rem .9rem calc(.7rem + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,var(--bg) 33%);
+}
+.writing-dock-actions{
+  pointer-events:auto;display:flex;align-items:center;gap:.35rem;
+  padding:.35rem .45rem;border:1px solid var(--line);background:var(--panel);
+  border-radius:1rem;box-shadow:0 .45rem 1.6rem #0003;
+}
+.writing-dock .icon-button,.writing-dock .primary{min-height:44px}
+.writing-dock .icon-button{min-width:44px;padding:.4rem;border-radius:.6rem}
+.writing-submit{min-width:5.4rem}
+.writing-rhyme-toggle,#rhyme-close{display:none}
+@media(min-width:800px){
+  #desktop-recent{display:block}
+  body[data-writing="true"]{--writing-sidebar:220px}
+}
+@media(max-width:799px){
+  body[data-writing="true"] .sidebar{display:none}
+  body[data-writing="true"] #writing-menu{display:inline-flex;padding:.35rem;min-width:44px;color:var(--ink)}
+  body[data-writing="true"] .topbar{padding-inline:.5rem .85rem}
+  body[data-writing="true"] .top-actions{margin-left:auto}
+}
+@media(max-width:1099px){
+  .rhyme-desk{display:none;position:fixed;z-index:8;inset:auto .75rem var(--writing-dock-clearance) auto;width:min(24rem,calc(100% - 1.5rem));max-height:55dvh;overflow:auto;box-shadow:0 .75rem 2.5rem #0005}
+  .rhyme-desk.rhyme-open{display:block}
+  .writing-rhyme-toggle,#rhyme-close{display:inline-flex}
+  #rhyme-close{padding:0;min-width:44px;font-size:1.45rem}
+  .writing-rhyme-toggle{pointer-events:auto;position:absolute;right:.75rem;bottom:calc(var(--writing-dock-clearance) + .15rem);box-shadow:0 .35rem 1rem #0003}
+}
