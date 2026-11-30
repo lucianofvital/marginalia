@@ -94,6 +94,10 @@ export async function useNotebook(user, projectUrl) {
         }
         for (const [key, value] of legacy.settings) {
           if (key === 'preferences' || (userId && (key === 'cloud-owner' || String(key).startsWith('cloud-poem/')))) settings.put(value, key);
+          if (typeof key === 'string' && key.startsWith('recording/') && keep.has(key.slice('recording/'.length))) {
+            const audio = settings.get(key);
+            audio.onsuccess = () => { if (!audio.result) settings.put(value, key); };
+          }
         }
         settings.put(true, 'legacy-migrated');
       };
@@ -264,8 +268,27 @@ export const cloudState = {
 };
 
 // Audio stays in the current notebook and is exported separately from the text backup.
+function audioTakes(value) {
+  if (Array.isArray(value)) return value;
+  return value ? [{ id: 'legacy', audio: value }] : [];
+}
+
+function changeTakes(id, change) {
+  const key = 'recording/' + id;
+  let updated;
+  return transact(['settings'], 'readwrite', store => {
+    const table = store('settings');
+    const request = table.get(key);
+    request.onsuccess = () => {
+      updated = change(audioTakes(request.result));
+      if (updated.length) table.put(updated, key);
+      else table.delete(key);
+    };
+  }).then(() => updated);
+}
+
 export const recordings = {
-  get: id => transact(['settings'], 'readonly', store => store('settings').get('recording/' + id)),
-  remove: id => transact(['settings'], 'readwrite', store => store('settings').delete('recording/' + id)),
-  save: (id, audio) => transact(['settings'], 'readwrite', store => store('settings').put(audio, 'recording/' + id))
+  get: async id => audioTakes(await transact(['settings'], 'readonly', store => store('settings').get('recording/' + id))),
+  remove: (id, takeId) => changeTakes(id, takes => takes.filter(take => take.id !== takeId)),
+  add: (id, take) => changeTakes(id, takes => [...takes, take])
 };

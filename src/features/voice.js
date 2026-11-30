@@ -18,7 +18,8 @@ export function voicePanel(label, awaitingPoem = false, expanded = false) {
       <button class="secondary" id="voice-download" type="button" hidden>Baixar áudio</button>
       <button class="secondary" id="voice-share" type="button" hidden>Compartilhar áudio</button>
       <button class="text-button" id="voice-delete" type="button" hidden>Remover áudio</button>
-    </div><p id="voice-name" hidden></p><audio controls preload="metadata" hidden></audio><p role="status"></p>
+    </div><label id="voice-selection" hidden>Áudio para ouvir<select id="voice-takes"></select></label>
+    <p id="voice-name" hidden></p><audio controls preload="metadata" hidden></audio><p role="status"></p>
   </details>`;
 }
 
@@ -31,12 +32,15 @@ export function bindVoice(root, poem, { report } = {}) {
   const input = $('#voice-file');
   const audio = $('audio');
   const name = $('#voice-name');
+  const selection = $('#voice-selection');
+  const select = $('#voice-takes');
   const status = $('[role=status]');
   const save = $('#voice-download');
   const share = $('#voice-share');
   const remove = $('#voice-delete');
   const canRecord = Boolean(navigator.mediaDevices?.getUserMedia && globalThis.MediaRecorder);
   let recorder;
+  let takes = [];
   let recording;
   let url;
   let closed = false;
@@ -56,23 +60,42 @@ export function bindVoice(root, poem, { report } = {}) {
     const extension = Object.keys(formats).find(extension => formats[extension] === type) || 'audio';
     return recording instanceof File ? recording : new File([recording], 'recitacao.' + extension, { type: recording.type });
   }
-  function show(blob) {
-    if (closed || !blob?.size) return;
-    if (url) URL.revokeObjectURL(url);
-    recording = blob;
-    url = URL.createObjectURL(blob);
+  function show(take) {
+    if (closed) return;
+    if (url) {
+      audio.removeAttribute('src');
+      audio.load();
+      URL.revokeObjectURL(url);
+    }
+    url = undefined;
+    recording = take?.audio;
+    audio.hidden = name.hidden = save.hidden = remove.hidden = share.hidden = !recording;
+    if (!recording) return;
+    url = URL.createObjectURL(recording);
     audio.src = url;
-    name.textContent = asFile().name;
-    name.hidden = false;
-    audio.hidden = save.hidden = remove.hidden = false;
-    share.hidden = !navigator.canShare?.({ files: [asFile()] });
+    const file = asFile();
+    name.textContent = file.name;
+    share.hidden = !navigator.canShare?.({ files: [file] });
   }
+  function list(entries, activeId = entries.at(-1)?.id) {
+    if (closed) return;
+    takes = entries;
+    select.replaceChildren(...takes.map(({ id, audio }, index) =>
+      new Option(audio.name || `Gravação ${index + 1}`, id, false, id === activeId)));
+    selection.hidden = takes.length < 2;
+    show(takes.find(take => take.id === activeId));
+  }
+  select.onchange = () => {
+    status.textContent = '';
+    show(takes.find(take => take.id === select.value));
+  };
   async function store(blob, message) {
-    await recordings.save(poem.id, blob);
-    show(blob);
+    const id = crypto.randomUUID();
+    const entries = await recordings.add(poem.id, { id, audio: blob });
+    list(entries, id);
     tell(message);
   }
-  recordings.get(poem.id).then(show).catch(() => {
+  recordings.get(poem.id).then(entries => list(entries)).catch(() => {
     tell('Não foi possível abrir o áudio deste poema.');
   }).finally(() => { if (!closed) busy(false); });
   audio.onerror = () => { tell('Este navegador não conseguiu tocar o áudio. Você ainda pode baixar o arquivo.'); };
@@ -88,28 +111,21 @@ export function bindVoice(root, poem, { report } = {}) {
       tell('Escolha um arquivo de áudio de até 30 MB, como MP3, M4A ou WAV.');
       return;
     }
-    if (recording && !confirm('Substituir o áudio atual por este arquivo?')) return;
     busy(true);
     try { await store(new File([file], file.name, { type }), 'Áudio importado e salvo neste navegador.'); }
     catch { tell('Não foi possível guardar esse arquivo. Confira o espaço disponível.'); }
     finally { busy(false); }
   };
   remove.onclick = async () => {
-    if (!confirm('Apagar o áudio deste navegador?')) return;
+    if (!confirm('Remover este áudio deste navegador?')) return;
     busy(true);
     try {
-      await recordings.remove(poem.id);
-      audio.removeAttribute('src');
-      audio.load();
-      URL.revokeObjectURL(url);
-      url = recording = undefined;
-      audio.hidden = name.hidden = save.hidden = remove.hidden = share.hidden = true;
-      tell('Áudio apagado.');
+      list(await recordings.remove(poem.id, select.value));
+      tell('Áudio removido.');
     } catch { tell('Não foi possível apagar o áudio.'); }
     finally { busy(false); }
   };
   start.onclick = async () => {
-    if (recording && !confirm('Substituir o áudio atual por uma nova gravação?')) return;
     busy(true);
     let stream;
     try {
@@ -129,9 +145,9 @@ export function bindVoice(root, poem, { report } = {}) {
         stop.hidden = true;
         try {
           const blob = new Blob(chunks, { type: capture.mimeType || chunks[0]?.type });
-          if (blob.size) {
-            await store(blob, 'Gravação privada salva neste aparelho.');
-          } else tell('Nenhum áudio foi gravado.');
+          if (blob.size > limit) tell('A gravação passou do limite de 30 MB. Tente uma gravação mais curta.');
+          else if (blob.size) await store(blob, 'Gravação privada salva neste aparelho.');
+          else tell('Nenhum áudio foi gravado.');
         } catch { tell('Não foi possível guardar o áudio.'); }
         finally { busy(false); }
       };
