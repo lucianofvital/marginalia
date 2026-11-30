@@ -1,7 +1,15 @@
-import { searchPoems, setlists } from '../data.js';
-import { empty, esc, header, icon, title } from '../ui.js';
+import { notebookKey, searchPoems, setlists } from '../data.js';
+import { date, empty, esc, header, icon, title } from '../ui.js';
 export function stage(root, { records, id, notify, rehearsal }) {
   const all = searchPoems(records);
+  const cueLabels = { pause: 'Pausa', breath: 'Respiração', emphasis: 'Ênfase' };
+  const historyKey = notebookKey('stage-rehearsals');
+  function readLocal(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+    catch { return fallback; }
+  }
+  let rehearsalStarted = 0;
+  let cues = {};
   let selection = all;
   let active = false;
   let offset = 0;
@@ -20,15 +28,20 @@ export function stage(root, { records, id, notify, rehearsal }) {
     <details id="repertoire"><summary>Montar repertório</summary><form class="repertoire-form"><label>Nome<input name="name" required placeholder="Nome do repertório"></label><label>Editar repertório<select id="edit-list"><option value="">Novo repertório</option></select></label>
       <div class="repertoire-poems">${all.map(poem => `<label><input type="checkbox" name="poem" value="${esc(poem.id)}"> ${title(poem)}</label>`).join('') || empty('Crie um poema para montar um repertório.')}</div>
       <button class="primary" type="submit">Salvar repertório</button></form></details>
+    <details class="settings-block"><summary>Histórico de ensaio</summary><div id="rehearsal-history"></div></details>
     <section class="live-stage" hidden role="dialog" aria-modal="true" aria-label="Leitura no palco">
       <header><button class="secondary" id="stage-close">Sair do palco</button><button class="secondary" id="stage-full">Tela cheia</button></header>
-      <div class="stage-scroll" tabindex="0"><article><h2></h2><div class="stage-verses poetry"></div></article></div>
+      <div class="stage-scroll" tabindex="0"><article><h2></h2><div class="stage-verses poetry"></div><p id="stage-cue" hidden></p></article></div>
       <div class="stage-controls">
         <label>Fonte<input id="stage-size" type="range" min="24" max="100" value="46"></label>
         <label>Espaço<input id="stage-space" type="range" min="1" max="2.5" value="1.4" step=".1"></label>
         <label>Velocidade<input id="stage-speed" type="range" min="10" max="180" value="42"></label>
         <label>Leitura<select id="stage-mode"><option value="full">Integral</option><option value="verse">Por verso</option><option value="rehearse">Ensaio</option></select></label>
       </div>
+      <label id="stage-cue-field" hidden>Marcação do verso
+        <select id="stage-cue-select"><option value="">Sem marcação</option>
+        <option value="pause">Pausa</option><option value="breath">Respiração</option><option value="emphasis">Ênfase</option></select>
+      </label>
       <div class="stage-clock" role="group" aria-label="Cronômetro de apresentação">
         <label for="slam-minutes">Minutos</label><input id="slam-minutes" type="number" min="1" max="60" value="3">
         <button id="slam-start" class="secondary" type="button">Iniciar tempo</button>
@@ -44,6 +57,41 @@ export function stage(root, { records, id, notify, rehearsal }) {
   const picker = $('#stage-poem');
   const play = $('#stage-play');
   const mode = $('#stage-mode');
+  const cueField = $('#stage-cue-field');
+  const cueSelect = $('#stage-cue-select');
+  const cue = $('#stage-cue');
+  function cueKey() { return notebookKey('stage-cues/' + selection[offset].id); }
+  function drawHistory(entries = readLocal(historyKey, [])) {
+    const history = $('#rehearsal-history');
+    if (!entries.length) { history.textContent = 'Seus ensaios neste navegador aparecem aqui.'; return; }
+    const list = document.createElement('ul');
+    for (const item of entries) {
+      const poem = all.find(poem => poem.id === item.poemId);
+      if (!poem) continue;
+      const entry = document.createElement('li');
+      entry.textContent = `${poem.title || 'Sem título'} · ${date(item.endedAt)} · ${Math.floor(item.seconds / 60)} min ${item.seconds % 60} s`;
+      list.append(entry);
+    }
+    if (!list.children.length) history.textContent = 'Seus ensaios neste navegador aparecem aqui.';
+    else history.replaceChildren(list);
+  }
+  function finishRehearsal() {
+    if (!rehearsalStarted) return;
+    const seconds = Math.floor((Date.now() - rehearsalStarted) / 1000);
+    rehearsalStarted = 0;
+    if (!seconds || !selection[offset]) return;
+    const entries = [{ poemId: selection[offset].id, seconds, endedAt: new Date().toISOString() }, ...readLocal(historyKey, [])].slice(0, 20);
+    try { localStorage.setItem(historyKey, JSON.stringify(entries)); drawHistory(entries); }
+    catch { notify('Não foi possível guardar o ensaio neste navegador.'); }
+  }
+  cueSelect.onchange = () => {
+    const updated = { ...readLocal(cueKey(), {}), [verse]: { line: lines[verse], type: cueSelect.value } };
+    if (!cueSelect.value) delete updated[verse];
+    try { localStorage.setItem(cueKey(), JSON.stringify(updated)); cues = updated; }
+    catch { notify('Não foi possível guardar a marcação neste navegador.'); }
+    showVerse();
+  };
+  drawHistory();
   if (rehearsal) mode.value = 'rehearse';
   let revealed = false;
   const speed = $('#stage-speed');
@@ -114,14 +162,36 @@ export function stage(root, { records, id, notify, rehearsal }) {
     play.setAttribute('aria-pressed', String(mode.value === 'rehearse' && revealed));
     play.textContent = mode.value === 'rehearse' ? (revealed ? 'Ocultar verso' : 'Revelar verso') : mode.value === 'verse' ? 'Avançar automaticamente' : 'Rolar';
   }
+  function cueAt(index) {
+    const mark = cues[index];
+    return mark && mark.line === lines[index] && Object.hasOwn(cueLabels, mark.type) ? mark.type : '';
+  }
   function showVerse() {
+    const type = cueAt(verse);
+    cueField.hidden = mode.value === 'full';
+    cueSelect.value = type;
+    cue.hidden = !type || mode.value === 'full' || mode.value === 'rehearse' && !revealed;
+    cue.textContent = type ? cueLabels[type] : '';
     if (mode.value === 'rehearse') {
       $('.stage-verses').textContent = revealed ? lines[verse] || '(Pausa)' : `Verso ${verse + 1} de ${lines.length} · oculto`;
       play.textContent = revealed ? 'Ocultar verso' : 'Revelar verso';
       play.setAttribute('aria-pressed', String(revealed));
       return;
     }
-    $('.stage-verses').textContent = mode.value === 'verse' ? lines[verse] || '\u00a0' : lines.join('\n');
+    const verses = $('.stage-verses');
+    if (mode.value === 'verse') { verses.textContent = lines[verse] || '\u00a0'; return; }
+    const content = document.createDocumentFragment();
+    lines.forEach((line, index) => {
+      if (index) content.append('\n');
+      content.append(line);
+      const type = cueAt(index);
+      if (!type) return;
+      const marker = document.createElement('span');
+      marker.className = 'stage-cue-marker';
+      marker.textContent = cueLabels[type];
+      content.append(marker);
+    });
+    verses.replaceChildren(content);
   }
   function showPoem() {
     stop();
@@ -129,6 +199,7 @@ export function stage(root, { records, id, notify, rehearsal }) {
     if (!poem) return;
     layer.querySelector('h2').textContent = poem.title.trim() || 'Sem título';
     lines = poem.content.split('\n');
+    cues = readLocal(cueKey(), {});
     verse = 0;
     revealed = false;
     accumulated = 0;
@@ -175,6 +246,7 @@ export function stage(root, { records, id, notify, rehearsal }) {
     keepAwake();
   }
   function close() {
+    finishRehearsal();
     stopClock();
     displayTime(duration());
     timerStatus.textContent = '';
@@ -206,9 +278,14 @@ export function stage(root, { records, id, notify, rehearsal }) {
   $('#stage-prev').onclick = () => move(-1);
   $('#stage-size').oninput = event => layer.style.setProperty('--stage-size', event.target.value + 'px');
   $('#stage-space').oninput = event => layer.style.setProperty('--stage-space', event.target.value);
-  mode.onchange = () => { stop(); revealed = false; verse = 0; accumulated = 0; scroller.scrollTop = 0; showVerse(); };
+  mode.onchange = () => { finishRehearsal(); stop(); revealed = false; verse = 0; accumulated = 0; scroller.scrollTop = 0; showVerse(); };
   play.onclick = () => {
-    if (mode.value === 'rehearse') { revealed = !revealed; showVerse(); return; }
+    if (mode.value === 'rehearse') {
+      if (!rehearsalStarted) rehearsalStarted = Date.now();
+      revealed = !revealed;
+      showVerse();
+      return;
+    }
     if (active) { stop(); return; }
     last = 0;
     position = scroller.scrollTop;
@@ -221,7 +298,7 @@ export function stage(root, { records, id, notify, rehearsal }) {
   scroller.addEventListener('touchstart', stop, { passive: true, signal });
   layer.addEventListener('keydown', event => {
     if (event.key === 'Tab') {
-      const controls = [...layer.querySelectorAll('button, input, select, [tabindex]')].filter(control => !control.disabled);
+      const controls = [...layer.querySelectorAll('button, input, select, [tabindex]')].filter(control => !control.disabled && !control.closest('[hidden]'));
       const edge = event.shiftKey ? controls[0] : controls.at(-1);
       if (event.target === edge) {
         event.preventDefault();

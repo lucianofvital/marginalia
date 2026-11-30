@@ -114,3 +114,13 @@ A barra inferior mantém o botão de salvar, o microfone e o botão de anexar. O
 A barra acompanha a altura visível quando o teclado reduz o espaço. O aviso inicial ocupa espaço acima do editor. No celular, escolher uma sugestão fecha as rimas e devolve o foco ao verso. É possível reabrir as sugestões e testar outra. Uma busca guarda o trecho e pede nova consulta se o poema tiver mudado.
 
 Verificado em Chromium 156 a 320 × 700 e 1440 × 900, com visitante e dados de teste. O percurso incluiu salvar e retomar pela navegação, consulta única, troca de rima com pontuação, proteção contra resultados antigos, seleção de WAV, reprodução após recarregar, gravação por microfone simulado, download de WebM, poema longo e reabertura offline com texto, rimas e áudio. A redução do espaço pelo teclado foi simulada. Compartilhamento nativo, teclado virtual em aparelho real e gravação com hardware seguem pendentes. Os 13 testes automatizados passaram.
+
+## Tomadas de áudio, ensaio e publicação
+
+É possível importar e gravar mais de um áudio no mesmo poema. Escolha a tomada em **Áudio para ouvir**. Baixar, compartilhar e remover usam a tomada selecionada. A remoção pede confirmação. Um áudio já guardado aparece como a primeira tomada. As tomadas ficam no caderno atual, no navegador, e podem ser baixadas separadamente. A suíte verifica a leitura do formato anterior, o isolamento e gravações concorrentes.
+
+No Palco, em **Por verso** ou **Ensaio**, marque Pausa, Respiração ou Ênfase. A leitura Integral também mostra as marcações. Elas acompanham o verso na posição em que foi marcado, enquanto o texto desse verso permanecer igual. O histórico local guarda os últimos 20 ensaios em que houve revelação de verso. A duração começa na primeira revelação e é registrada ao sair do Palco ou trocar o modo.
+
+Em um poema finalizado, **Página pública → Ver prévia do poema** mostra o título e os versos que serão enviados se você publicar. Se houver uma versão pública, o painel oferece um link direto. A prévia funciona localmente. A publicação e retirada continuam dependendo de uma conta habilitada. O GitHub Pages entrega um HTML estático para a página de autor. O link leva ao poema via fragmento, mas isso não cria um cartão de compartilhamento próprio para cada poema.
+
+Em Chromium 156 a 320 × 700 e 1440 × 900, o teste de visitante cobriu alternância e remoção de tomadas, reabertura offline, marcação de respiração, histórico de ensaio e prévia local de poema finalizado. Publicar e retirar com conta habilitada continuam pendentes de teste.

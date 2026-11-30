@@ -322,6 +322,10 @@ summary{cursor:pointer;padding:.65rem 0}
 :root[data-reading-font="sans"]{--poem:var(--body)}
 :root[data-reading-size="large"] :is(.reader .poetry,#poem-content){font-size:clamp(1.6rem,3.5vw,2.5rem)}
 :root[data-reading-space="wide"] :is(.reader .poetry,#poem-content){line-height:1.85}
+#stage-cue-field{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+#stage-cue-select{min-height:44px;padding-inline:.45rem}
+.stage-cue-marker,#stage-cue{font:600 .85rem/1.5 var(--body);color:#ff9379}
+.stage-cue-marker{margin-inline-start:.6em}
 .stage-clock{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}
 .stage-clock input[type=number]{width:4.5rem}
 #slam-time{font-variant-numeric:tabular-nums;font-size:1.25rem}

@@ -116,7 +116,14 @@ export function reader(root, { poem, mutate, notify }) {
       <a class="secondary" href="#ensaio/${encodeURIComponent(poem.id)}">Ensaiar</a><a class="secondary" href="#design/${encodeURIComponent(poem.id)}">Criar peça</a></div>
       <details class="reader-more"><summary>Mais opções</summary><div class="actions"><a class="secondary" href="#palco/${encodeURIComponent(poem.id)}">Ler no Palco</a><a class="secondary" href="#expressao/${encodeURIComponent(poem.id)}">Expressão</a>
       <button id="export-poem" class="secondary">Baixar TXT</button><button id="delete-poem" class="text-button">Mover para lixeira</button></div></details>
-    ${!poem.demo && poem.status === 'finished' ? '<details id="publication"><summary>Página pública</summary><p role="status"></p><div class="actions"><button class="primary" data-publish hidden>Publicar poema</button><button class="secondary" data-unpublish hidden>Retirar publicação</button><a class="back" href="./publico.html">Abrir página pública</a></div></details>' : ''}
+    ${!poem.demo && poem.status === 'finished' ? `<details id="publication"><summary>Página pública</summary>
+      <details class="settings-block"><summary>Ver prévia do poema</summary>
+      <h2 data-public-title></h2><div class="poetry" data-public-content></div></details>
+      <p role="status"></p><div class="actions">
+      <button class="primary" data-publish hidden>Publicar poema</button>
+      <button class="secondary" data-unpublish hidden>Retirar publicação</button>
+      <a class="back" data-public-link hidden>Ver poema publicado</a>
+      <a class="back" href="./publico.html">Abrir página pública</a></div></details>` : ''}
     ${voicePanel('Áudio e recitação')}
     </article>`;
   const cleanupVoice = bindVoice(root, poem);

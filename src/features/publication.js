@@ -7,6 +7,10 @@ export function bindPublication(root, poem, notify) {
   const publish = panel.querySelector('[data-publish]');
   const unpublish = panel.querySelector('[data-unpublish]');
   const status = panel.querySelector('[role=status]');
+  const publicLink = panel.querySelector('[data-public-link]');
+  publicLink.href = './publico.html#' + encodeURIComponent(poem.id);
+  panel.querySelector('[data-public-title]').textContent = poem.title || 'Sem título';
+  panel.querySelector('[data-public-content]').textContent = poem.content;
   let client;
 
   async function refresh() {
@@ -14,7 +18,7 @@ export function bindPublication(root, poem, notify) {
     if (result.error) throw new Error('A página pública ainda precisa ser configurada no Supabase.');
     publish.hidden = false;
     publish.textContent = result.data ? 'Atualizar versão pública' : 'Publicar poema';
-    unpublish.hidden = !result.data;
+    unpublish.hidden = publicLink.hidden = !result.data;
     status.textContent = result.data ? 'Há uma versão publicada deste poema.' : 'Este poema está privado.';
   }
 
@@ -28,7 +32,7 @@ export function bindPublication(root, poem, notify) {
       const allowed = await client.rpc('marginalia_can_publish');
       if (allowed.error || allowed.data !== true) throw new Error('A publicação ainda precisa ser habilitada para a conta do autor.');
       await refresh();
-    } catch (error) { status.textContent = error.message; publish.hidden = unpublish.hidden = true; }
+    } catch (error) { status.textContent = error.message; publish.hidden = unpublish.hidden = publicLink.hidden = true; }
   };
 
   async function update(button, message, action) {
