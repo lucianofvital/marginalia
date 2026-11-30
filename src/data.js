@@ -153,6 +153,24 @@ export const poems = {
       transaction.onabort = () => reject(transaction.error);
     });
   },
+  async moveToTrash(ids, inTrash) {
+    const updated = [];
+    const timestamp = iso();
+    await transact(['poems'], 'readwrite', store => {
+      const table = store('poems');
+      for (const id of new Set(ids)) {
+        const request = table.get(id);
+        request.onsuccess = () => {
+          const record = request.result;
+          if (!record || Boolean(record.deletedAt) === inTrash) return;
+          const change = { ...record, deletedAt: inTrash ? timestamp : null, updatedAt: timestamp, version: record.version + 1 };
+          table.put(change);
+          updated.push(change);
+        };
+      }
+    });
+    return updated;
+  },
   async addMissing(records) {
     let count = 0;
     await transact(['poems'], 'readwrite', store => {

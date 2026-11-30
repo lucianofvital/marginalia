@@ -3,7 +3,7 @@
 | Fase | Situação |
 | --- | --- |
 | 1. Fundação | Em andamento. Abertura local, retentativas de sincronização, pedido de preservação de dados e privacidade em linguagem simples implementados. |
-| 2. Experiência | Editor com foco, salvamento automático, histórico e temas existentes. Fonte, tamanho, entrelinha, busca e substituição, exportações e coleções implementados. Comparação lado a lado e escolha de tela inicial implementadas. Destaque visual de alterações e operações em lote pendentes. |
+| 2. Experiência | Editor com foco, salvamento automático, histórico e temas existentes. Fonte, tamanho, entrelinha, busca e substituição, exportações e coleções implementados. Comparação lado a lado e escolha de tela inicial implementadas. Lixeira e restauração em lote implementadas. Destaque visual de alterações e outras operações em lote pendentes. |
 | 3. Laboratório de palavras | Rimas fonéticas offline já integradas ao editor. Painel integrado ao editor, experimentação de rimas no verso, área independente, busca escrita, assonâncias, filtro por sons de vogal, histórico e banco pessoal implementados. Filtros por tonicidade e frequência, pronúncias pessoais, métrica e demais ferramentas linguísticas pendentes. |
 | 4. Palco | Repertórios, ensaio por verso e rolagem automática existentes. Cronômetro de slam, marcações por verso e histórico local de ensaios implementados. Conferência em aparelho real pendente. |
 | 5. Voz | Gravação e importação privadas por poema, reprodução, download e compartilhamento nos navegadores compatíveis implementados. Múltiplas tomadas locais implementadas. Forma de onda, edição e sincronização pendentes. |

@@ -59,7 +59,7 @@ export function home(root, { records }) {
     location.hash = 'criar';
   };
 }
-export function archive(root, { records, id, mutate }) {
+export function archive(root, { records, id, mutate, moveToTrash, notify }) {
   const trash = id === 'lixeira';
   const groupDefault = id === 'fragmentos' ? 'fragment' : id === 'favoritos' ? 'favorite' : trash ? 'trash' : filters.group;
   root.innerHTML = `${header('CATÁLOGO PESSOAL', 'Acervo<span>.</span>', '<details class="archive-more"><summary>Mais</summary><a class="back" href="#palco">Repertórios e Palco</a> · <a class="back" href="#palavras">Laboratório de rimas</a> · <a class="back" href="#colecoes">Coleções</a></details>')}
@@ -67,8 +67,28 @@ export function archive(root, { records, id, mutate }) {
       <label class="search">${icon('search')}<span class="sr">Buscar poemas</span><input type="search" id="query" placeholder="Buscar título, verso ou palavra" value="${esc(filters.query)}"></label>
       <label class="archive-filter"><span class="sr">Filtrar acervo</span><select id="group">${options({ '': 'Todos os poemas', favorite: 'Favoritos', finished: 'Finalizados', working: 'Em construção', fragment: 'Fragmentos', review: 'A classificar', trash: 'Lixeira' }, groupDefault)}</select></label>
     </div>
-    <p id="count" class="muted" aria-live="polite"></p><div id="results"></div>`;
+    <p id="count" class="muted" aria-live="polite"></p>
+    <div class="actions archive-batch">
+      <button class="secondary" type="button" id="batch-mode" aria-pressed="false">Selecionar poemas</button>
+      <button class="secondary" type="button" id="batch-apply" hidden></button>
+      <span id="batch-count" role="status" hidden></span>
+    </div><div id="results"></div>`;
   const results = root.querySelector('#results');
+  const mode = root.querySelector('#batch-mode');
+  const apply = root.querySelector('#batch-apply');
+  const count = root.querySelector('#batch-count');
+  const checked = new Set();
+  let selecting = false;
+  let waiting = false;
+  function updateSelection(inTrash) {
+    mode.setAttribute('aria-pressed', String(selecting));
+    mode.textContent = selecting ? 'Cancelar seleção' : 'Selecionar poemas';
+    mode.disabled = waiting || !selecting && !results.querySelector('[data-poem]');
+    apply.hidden = count.hidden = !selecting;
+    apply.disabled = waiting || checked.size === 0;
+    apply.textContent = inTrash ? 'Restaurar selecionados' : 'Mover selecionados para a lixeira';
+    count.textContent = checked.size === 1 ? '1 selecionado' : `${checked.size} selecionados`;
+  }
   function render() {
     const group = root.querySelector('#group').value;
     const inTrash = group === 'trash';
@@ -88,16 +108,63 @@ export function archive(root, { records, id, mutate }) {
       ${demo(poem)}${badge(poem)}
       <button class="secondary" data-restore="${esc(poem.id)}">Restaurar</button>
       </article>`).join('') || empty('Nenhum poema encontrado.');
+    if (selecting) {
+      const visible = new Set(found.map(poem => poem.id));
+      for (const id of checked) if (!visible.has(id)) checked.delete(id);
+      results.querySelectorAll('[data-poem]').forEach((card, index) => {
+        const poem = found[index];
+        const label = document.createElement('label');
+        label.className = 'archive-select';
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = checked.has(poem.id);
+        box.disabled = waiting;
+        box.setAttribute('aria-label', 'Selecionar ' + (poem.title || 'poema sem título'));
+        box.onchange = () => {
+          if (box.checked) checked.add(poem.id);
+          else checked.delete(poem.id);
+          updateSelection(inTrash);
+        };
+        label.append(box, ' Selecionar');
+        card.prepend(label);
+      });
+    }
+    updateSelection(inTrash);
   }
+  mode.onclick = () => { selecting = !selecting; checked.clear(); render(); };
+  apply.onclick = async () => {
+    const group = root.querySelector('#group');
+    const inTrash = group.value === 'trash';
+    const selected = [...checked];
+    if (!inTrash && !confirm('Mover os poemas selecionados para a lixeira? Você pode restaurá-los. Publicações podem ser retiradas pela página de leitura antes de mover o original.')) return;
+    waiting = true;
+    group.disabled = true;
+    render();
+    try {
+      const saved = await moveToTrash(selected, !inTrash);
+      checked.clear();
+      selecting = false;
+      notify(saved ? (inTrash ? `${saved} de volta ao acervo.` : `${saved} na lixeira.`) : 'Os poemas selecionados já estavam atualizados.');
+    } catch { notify('Não foi possível atualizar os poemas selecionados.'); }
+    finally {
+      waiting = false;
+      if (results.isConnected) {
+        group.disabled = false;
+        render();
+        (mode.disabled ? root.querySelector('#query') : mode).focus();
+      }
+    }
+  };
   root.querySelector('#query').addEventListener('input', event => { filters.query = event.target.value; render(); });
   root.querySelector('#group').addEventListener('change', event => {
+    checked.clear();
     filters.group = event.target.value;
     if (id) history.replaceState(null, '', '#acervo');
     render();
   });
   results.addEventListener('click', async event => {
     const button = event.target.closest('[data-restore]');
-    if (!button) return;
+    if (!button || waiting) return;
     const poem = records.find(item => item.id === button.dataset.restore);
     const saved = await mutate(poem, { deletedAt: null }, 'Poema restaurado.');
     if (saved) { Object.assign(poem, saved); render(); root.querySelector('#query').focus(); }

@@ -85,6 +85,17 @@ async function mutate(poem, fields, message, version) {
     return null;
   }
 }
+async function moveToTrash(ids, inTrash) {
+  const saved = await poems.moveToTrash(ids, inTrash);
+  for (const item of saved) {
+    const record = visibleRecords.find(record => record.id === item.id);
+    if (record) Object.assign(record, item);
+  }
+  const current = route();
+  showRecent(visibleRecords, current.page === 'criar' ? current.id : '');
+  if (saved.length) queueCloud();
+  return saved.length;
+}
 function applySettings() {
   document.documentElement.dataset.theme = preferences.theme;
   document.documentElement.dataset.readingFont = preferences.readingFont;
@@ -127,7 +138,7 @@ function render(keepScroll = false) {
     if (number !== generation) return;
     visibleRecords = records;
     const poem = records.find(item => item.id === id);
-    clean = screen(root, { records, poem, id, preferences, changeSettings, notify, mutate, reload, refreshCloud, queueCloud, account, inviteInstall, ...movement });
+    clean = screen(root, { records, poem, id, preferences, changeSettings, notify, mutate, moveToTrash, reload, refreshCloud, queueCloud, account, inviteInstall, ...movement });
     if (displayed !== view) root.scrollTop = 0;
     displayed = view;
     const writing = page === 'criar' && Boolean(root.querySelector('#writing'));

@@ -124,3 +124,11 @@ No Palco, em **Por verso** ou **Ensaio**, marque Pausa, Respiração ou Ênfase.
 Em um poema finalizado, **Página pública → Ver prévia do poema** mostra o título e os versos que serão enviados se você publicar. Se houver uma versão pública, o painel oferece um link direto. A prévia funciona localmente. A publicação e retirada continuam dependendo de uma conta habilitada. O GitHub Pages entrega um HTML estático para a página de autor. O link leva ao poema via fragmento, mas isso não cria um cartão de compartilhamento próprio para cada poema.
 
 Em Chromium 156 a 320 × 700 e 1440 × 900, o teste de visitante cobriu alternância e remoção de tomadas, reabertura offline, marcação de respiração, histórico de ensaio e prévia local de poema finalizado. Publicar e retirar com conta habilitada continuam pendentes de teste.
+
+## Seleção de poemas no Acervo
+
+No Acervo, **Selecionar poemas** mostra caixas de seleção junto aos resultados. É possível mover vários poemas para a lixeira de uma vez, com confirmação. Na Lixeira, o mesmo controle permite restaurá-los em lote. A operação local é concluída numa única transação e os poemas serão encontrados pela sincronização existente. Trocar o filtro limpa a seleção e a busca remove da seleção os itens que saem da lista. A publicação continua sendo administrada pela página de leitura.
+
+A tela Escrever reserva espaço para o botão Rimas e a barra, de modo que os controles não cubram o fim da área rolável. A página pública oferece os metadados de compartilhamento do perfil. Os links para poemas usam a mesma prévia do perfil nas plataformas que leem esses metadados.
+
+Seleção, lixeira e recuperação em lote foram testadas offline no Chromium 156 a 320 × 700 e 1440 × 900.
