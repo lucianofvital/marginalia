@@ -132,3 +132,9 @@ No Acervo, **Selecionar poemas** mostra caixas de seleção junto aos resultados
 A tela Escrever reserva espaço para o botão Rimas e a barra, de modo que os controles não cubram o fim da área rolável. A página pública oferece os metadados de compartilhamento do perfil. Os links para poemas usam a mesma prévia do perfil nas plataformas que leem esses metadados.
 
 Seleção, lixeira e recuperação em lote foram testadas offline no Chromium 156 a 320 × 700 e 1440 × 900.
+
+## Verificação no GitHub Pages
+
+A revisão de código `e702364` foi confirmada no site público com o cache `v23`. O percurso de visitante passou novamente no Chromium 156 a 320 × 700 e 1440 × 900, incluindo texto, rimas, áudio, ensaio, prévia local e lixeira em lote. Microfone e redução de altura pelo teclado foram simulados. A suíte automatizada teve 13 testes aprovados.
+
+A página pública abriu e a imagem de compartilhamento carregou. A consulta anônima aos poemas publicados retornou HTTP 404 com código `PGRST205`: a tabela `public.published_poems` não está disponível no cache de esquema da API de produção. O link direto foi exercitado com uma resposta de teste. A ativação em produção exige verificar a migração `002_publication.sql` em ambiente separado e receber autorização específica.

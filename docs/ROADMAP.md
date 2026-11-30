@@ -25,3 +25,5 @@ Os testes cobrem isolamento local de cadernos, restauração, histórico e compa
 | Anexos de texto e imagem | Pendentes no editor. O Estúdio tem importação própria de imagem e o Acervo tem fluxo próprio de importação. |
 | Fundação, privacidade e instalação | Implementação parcial. Isolamento local e sincronização simulada cobertos pela suíte. Verificação com duas contas reais, recuperação de e-mail e sincronização de outros dados pendentes. |
 | Acervo, Palco, Estúdio e publicação | Implementação parcial. Os itens de evolução continuam no quadro acima. A prévia local está disponível. Cartão de compartilhamento por poema e validação com conta habilitada estão pendentes. |
+
+A página pública em produção retorna `PGRST205` ao consultar `public.published_poems`. A prévia local, o link direto com dados de teste e os metadados do perfil foram verificados. A publicação efetiva depende de validar e habilitar a migração em outro ambiente antes de solicitar autorização para produção.
