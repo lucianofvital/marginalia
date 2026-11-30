@@ -13,6 +13,7 @@ const paths = {
  menu: '<path d="M4 7h16M4 12h12M4 17h16"/>',
  send: '<path d="M12 20V5m-6 6 6-6 6 6"/>',
  stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+ attach: '<path d="M8 13l6-6a3 3 0 014 4l-8 8a5 5 0 01-7-7l8-8m-5 10l7-7"/>',
  plus: '<path d="M12 4v16M4 12h16"/>'
 };
 export const icon = name => `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${paths[name] || ''}</svg>`;

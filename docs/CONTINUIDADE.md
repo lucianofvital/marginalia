@@ -106,3 +106,11 @@ O editor e a tela de rimas exibem um campo e um botão para pesquisar. Cada busc
 O poema continua no centro da tela. Enquanto o conteúdo rola, o cabeçalho e a barra inferior ficam disponíveis. A barra salva o rascunho, abre o seletor de arquivos de áudio e inicia ou encerra uma gravação. Anexar ou gravar fica disponível após salvar um verso. A navegação lateral exibe os rascunhos mais recentes do caderno ativo e, no celular, abre pelo menu. O laboratório abre pelo botão flutuante em telas estreitas e fica ao lado do poema em telas largas.
 
 Verificado no Chromium a 320 px e 1440 px, incluindo rascunhos recentes, busca de rimas, seletor de arquivos, gravação com microfone simulado e barra fixa durante a rolagem.
+
+## Revisão da experiência Escrever
+
+A barra inferior mantém o botão de salvar, o microfone e o botão de anexar. O controle de anexos abre **Áudio do poema**, onde estão os formatos, o limite de 30 MB, o seletor e o arquivo guardado. Se o poema tiver versos e for novo, o editor salva o rascunho antes de abrir o painel. Começar ou parar pelo microfone da barra mostra o estado da gravação. O botão de parar também abre o painel para ouvir ou baixar. Arquivos importados nesta revisão mantêm o nome original. Anexos de texto e imagem seguem independentes.
+
+A barra acompanha a altura visível quando o teclado reduz o espaço. O aviso inicial ocupa espaço acima do editor. No celular, escolher uma sugestão fecha as rimas e devolve o foco ao verso. É possível reabrir as sugestões e testar outra. Uma busca guarda o trecho e pede nova consulta se o poema tiver mudado.
+
+Verificado em Chromium 156 a 320 × 700 e 1440 × 900, com visitante e dados de teste. O percurso incluiu salvar e retomar pela navegação, consulta única, troca de rima com pontuação, proteção contra resultados antigos, seleção de WAV, reprodução após recarregar, gravação por microfone simulado, download de WebM, poema longo e reabertura offline com texto, rimas e áudio. A redução do espaço pelo teclado foi simulada. Compartilhamento nativo, teclado virtual em aparelho real e gravação com hardware seguem pendentes. Os 13 testes automatizados passaram.

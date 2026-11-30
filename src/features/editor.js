@@ -35,7 +35,10 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
       </form>
       <p id="rhyme-status" role="status"></p><div id="rhyme-output"></div>
     </aside></div>
-    ${voicePanel('Áudio do poema', !poem)}
+    <dialog id="writing-audio" aria-labelledby="writing-audio-title">
+      <div class="drawer-heading"><h2 id="writing-audio-title">Áudio do poema</h2><form method="dialog"><button class="text-button">Fechar</button></form></div>
+      ${voicePanel('Gravações e arquivos', !poem, true)}
+    </dialog>
     <div class="install-slot"></div>
     <details class="writing-tools"><summary>Ferramentas de escrita</summary>
     <details class="settings-block"><summary>Revisar texto</summary>
@@ -52,11 +55,12 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
     <details id="versions"><summary>Histórico de versões</summary><div id="history"></div></details>
     </details>
     <div class="writing-dock">
+      <p class="writing-dock-status" id="dock-status" role="status"></p>
       <button class="secondary writing-rhyme-toggle" id="writing-rhyme-toggle" type="button" aria-controls="writing-rhymes" aria-expanded="false">${icon('search')} Rimas</button>
       <div class="writing-dock-actions" role="group" aria-label="Ações de escrita">
-        <button class="icon-button" id="writing-attach" type="button" title="Anexar áudio" aria-label="Anexar áudio">${icon('plus')}</button>
+        <button class="icon-button" id="writing-attach" type="button" title="Anexar arquivo de áudio" aria-label="Anexar arquivo de áudio">${icon('attach')}</button>
         <button class="icon-button" id="writing-mic" type="button" title="Gravar voz" aria-label="Gravar voz">${icon('mic')}</button>
-        <button class="primary writing-submit" type="submit" form="writing" title="Salvar poema">${icon('send')}<span>Salvar</span></button>
+        <button class="primary writing-submit" type="submit" form="writing" aria-label="Salvar poema">${icon('send')}<span>Salvar</span></button>
       </div>
     </div></section>`;
   const form = root.querySelector('form');
@@ -76,7 +80,7 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
   let pending = Promise.resolve();
   let persisted = Boolean(poem);
   let revision = 0;
-  let cleanupVoice = poem ? bindVoice(root, poem) : null;
+  let cleanupVoice;
   const rhymePanel = root.querySelector('#writing-rhymes');
   const rhymeToggle = root.querySelector('#writing-rhyme-toggle');
   const compactLayout = matchMedia('(max-width: 1099px)');
@@ -94,30 +98,61 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
     if (event.key === 'Escape' && compactLayout.matches) { setRhymes(false); rhymeToggle.focus(); }
   };
   root.querySelector('#rhyme-from-verse').addEventListener('click', () => setRhymes(true));
-  const voicePanelNode = root.querySelector('#voice-panel');
+  const audioDialog = root.querySelector('#writing-audio');
+  const dockStatus = root.querySelector('#dock-status');
+  const reportVoice = message => { if (!audioDialog.open) dockStatus.textContent = message; };
+  if (poem) cleanupVoice = bindVoice(root, poem, { report: reportVoice });
   const startVoice = root.querySelector('#voice-start');
   const stopVoice = root.querySelector('#voice-stop');
   const mic = root.querySelector('#writing-mic');
   const attach = root.querySelector('#writing-attach');
+  let waitingForAudio = false;
   function syncVoiceActions() {
     const label = stopVoice.hidden ? 'Gravar voz' : 'Parar gravação';
     mic.innerHTML = icon(stopVoice.hidden ? 'mic' : 'stop');
     mic.title = label;
+    mic.classList.toggle('recording', !stopVoice.hidden);
+    dockStatus.textContent = stopVoice.hidden ? '' : 'Gravando…';
     mic.setAttribute('aria-label', label);
   }
   const observer = new window.MutationObserver(syncVoiceActions);
   observer.observe(stopVoice, { attributes: true, attributeFilter: ['hidden'] });
-  function useVoice(control) {
-    if (!persisted) { notify('Escreva e salve um verso para adicionar áudio.'); return; }
-    voicePanelNode.open = true;
-    const unavailable = control.disabled;
-    control.click();
-    if (unavailable) {
-      voicePanelNode.scrollIntoView?.({ block: 'nearest' });
+  function canUseAudio() {
+    if (persisted) return true;
+    waitingForAudio = Boolean(form.elements.content.value.trim());
+    if (waitingForAudio) {
+      dockStatus.textContent = 'Salvando o verso para vincular o áudio…';
+      save(true);
+    } else {
+      form.elements.content.focus();
+      dockStatus.textContent = 'Escreva um verso para guardar o áudio junto do poema.';
     }
+    return false;
   }
-  attach.onclick = () => useVoice(root.querySelector('#voice-import'));
-  mic.onclick = () => useVoice(stopVoice.hidden ? startVoice : stopVoice);
+  function openAudio() {
+    if (!audioDialog.open) audioDialog.showModal();
+  }
+  attach.onclick = () => { if (canUseAudio()) openAudio(); };
+  mic.onclick = () => {
+    if (!canUseAudio()) return;
+    if (!stopVoice.hidden) {
+      stopVoice.click();
+      openAudio();
+      return;
+    }
+    if (startVoice.disabled) openAudio();
+    else startVoice.click();
+  };
+  const viewport = window.visualViewport;
+  function fitViewport() {
+    const layoutHeight = document.documentElement.clientHeight;
+    const inset = viewport && viewport.scale === 1
+      ? Math.max(0, layoutHeight - viewport.height - viewport.offsetTop) : 0;
+    document.body.style.setProperty('--writing-keyboard', `${inset}px`);
+  }
+  viewport?.addEventListener('resize', fitViewport);
+  viewport?.addEventListener('scroll', fitViewport);
+  fitViewport();
   function fields() {
     const data = new FormData(form);
     return { title: data.get('title'), content: data.get('content'), status: data.get('status'), category: data.get('category').trim(), tags: [...new Set(data.get('tags').split(',').map(tag => tag.trim()).filter(Boolean))] };
@@ -149,7 +184,14 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
     pending = pending.then(async () => {
       const firstSave = !persisted;
       const saved = await mutate(record, { ...current, excerpt: current.content.slice(0, 180), ...(record.demo ? { demo: false } : {}) }, force ? 'Poema salvo.' : '', true);
-      if (!saved) { saveState.textContent = 'Falha ao salvar'; return; }
+      if (!saved) {
+        saveState.textContent = 'Falha ao salvar';
+        if (waitingForAudio) {
+          waitingForAudio = false;
+          dockStatus.textContent = 'Não foi possível salvar o verso. Seu texto continua no editor.';
+        }
+        return;
+      }
       if (firstSave && !finish && form.isConnected && document.visibilityState === 'visible' &&
           (!location.hash || location.hash === '#criar' || location.hash === `#criar/${saved.id}`)) {
         inviteInstall?.(root.querySelector('.install-slot'), saved.id);
@@ -166,7 +208,12 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
       }
       if (number === revision) { dirty = false; localStorage.removeItem(key); }
       if (form.isConnected) {
-        if (!cleanupVoice) cleanupVoice = bindVoice(root, saved);
+        if (!cleanupVoice) cleanupVoice = bindVoice(root, saved, { report: reportVoice });
+        if (waitingForAudio) {
+          waitingForAudio = false;
+          dockStatus.textContent = '';
+          openAudio();
+        }
         update();
         if (root.querySelector('#versions')?.open) await showHistory();
       }
@@ -174,6 +221,7 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
     return pending;
   }
   function change() {
+    if (!persisted) dockStatus.textContent = '';
     revision++;
     dirty = true;
     try { localStorage.setItem(key, JSON.stringify({ id: record.id, ...fields() })); } catch { /* IndexedDB still receives the scheduled save. */ }
@@ -268,7 +316,7 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
     document.body.append(print);
     try { window.print(); } finally { print.remove(); }
   };
-  bindWritingTools(root, { record, records, mutate, notify, form, change });
+  bindWritingTools(root, { record, records, mutate, notify, form, change, afterRhyme: () => { if (compactLayout.matches) setRhymes(false); } });
   root.querySelector('#finalize').onclick = async event => {
     if (!confirm('Finalizar este poema? Para alterar o texto depois, você poderá criar uma cópia.')) return;
     form.inert = true;
@@ -294,6 +342,9 @@ export function editor(root, { id, poem, records, mutate, notify, inviteInstall 
     document.removeEventListener('visibilitychange', flush);
     root.classList.remove('focus-mode');
     observer.disconnect();
+    viewport?.removeEventListener('resize', fitViewport);
+    viewport?.removeEventListener('scroll', fitViewport);
+    document.body.style.removeProperty('--writing-keyboard');
     cleanupVoice?.();
     await save();
   };

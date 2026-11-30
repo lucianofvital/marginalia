@@ -14,3 +14,14 @@
 ## Verificação da fundação
 
 Os testes cobrem isolamento local de cadernos, restauração, histórico e comparação de conflitos com serviços simulados. Antes de concluir a fundação, verificar o ambiente de produção com contas de teste em dois aparelhos, as políticas de acesso efetivas, entrega de e-mail, retomada no Safari móvel e o fluxo de exclusão de conta. Ampliar a resolução de conflitos com controle de revisão e avaliar sincronização de repertórios, preferências e arquivos separadamente. A sincronização atual reconcilia poemas persistidos com a conta, incluindo favoritos, tags e lixeira. Comparar todo o acervo a cada tentativa é uma limitação para bibliotecas grandes. Avaliar fila incremental e medir seu desempenho.
+
+## Conferência da revisão de Escrever
+
+| Área | Situação |
+| --- | --- |
+| Editor, rascunhos recentes e navegação | Funcionando no Chromium testado. Teclado virtual e acessibilidade em aparelhos reais pendentes. |
+| Busca única de rimas | Funcionando offline, com as quatro famílias quando há resultados e inserção protegida contra edição posterior. As fontes são FalaBrasil e fserb/pt-br. As licenças estão em `assets/licenses/` e a geração usa `tools/build-rhymes.py`. A base não cobre todos os sotaques ou regionalismos. |
+| Áudio privado | Importação, gravação, reprodução e download funcionando localmente. Compartilhamento em aparelho real e sincronização por conta pendentes. |
+| Anexos de texto e imagem | Pendentes no editor. O Estúdio tem importação própria de imagem e o Acervo tem fluxo próprio de importação. |
+| Fundação, privacidade e instalação | Implementação parcial. Isolamento local e sincronização simulada cobertos pela suíte. Verificação com duas contas reais, recuperação de e-mail e sincronização de outros dados pendentes. |
+| Acervo, Palco, Estúdio e publicação | Implementação parcial. Os itens de evolução continuam no quadro acima. Prévia de compartilhamento por poema e validação com conta habilitada estão pendentes. |

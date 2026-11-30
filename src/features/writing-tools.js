@@ -1,7 +1,7 @@
 import { newPoem, notebookKey } from '../data.js';
 import { esc, title } from '../ui.js';
 
-export function bindWritingTools(root, { record, records, mutate, notify, form, change }) {
+export function bindWritingTools(root, { record, records, mutate, notify, form, change, afterRhyme }) {
   const textarea = form.elements.content;
   const bank = root.querySelector('#fragment-bank');
   const draftList = root.querySelector('#draft-bank');
@@ -110,20 +110,28 @@ export function bindWritingTools(root, { record, records, mutate, notify, form, 
     } else target = null;
     query.focus();
   };
-  query.oninput = () => { target = null; };
+  query.oninput = () => {
+    target = null;
+    output.replaceChildren();
+    status.textContent = '';
+  };
 
   rhymeForm.onsubmit = async event => {
     event.preventDefault();
     const button = rhymeForm.querySelector('button');
     const word = query.value.trim();
     if (!word || button.disabled) return;
-    const requestedTarget = target;
+    const requestedTarget = target || {
+      value: textarea.value, from: textarea.selectionStart, to: textarea.selectionEnd
+    };
+    const contextual = Boolean(target);
     button.disabled = true;
     output.replaceChildren();
     status.textContent = 'Buscando sugestões…';
     try {
       const { searchRhymeGroups } = await import('../rhymes.js');
       const groups = await searchRhymeGroups(word);
+      if (query.value.trim() !== word) return;
       status.textContent = groups.length ? '' : 'Nenhuma rima encontrada. Experimente outra palavra.';
       for (const [label, words] of groups) {
         const section = document.createElement('section');
@@ -138,21 +146,21 @@ export function bindWritingTools(root, { record, records, mutate, notify, form, 
           chip.className = 'secondary';
           chip.textContent = suggestion;
           chip.onclick = () => {
-            if (requestedTarget && requestedTarget.value !== textarea.value) {
-              status.textContent = 'O texto mudou. Use Rimar verso novamente para escolher o trecho.';
+            if (requestedTarget.value !== textarea.value) {
+              status.textContent = 'O texto mudou. Faça outra busca para escolher onde inserir a rima.';
               return;
             }
-            const start = requestedTarget?.from ?? textarea.selectionStart;
-            const end = requestedTarget?.to ?? textarea.selectionEnd;
-            const left = !requestedTarget && start === end && /[\p{L}\p{N}]/u.test(textarea.value[start - 1] || '') ? ' ' : '';
-            const right = !requestedTarget && start === end && /[\p{L}\p{N}]/u.test(textarea.value[end] || '') ? ' ' : '';
+            const start = requestedTarget.from;
+            const end = requestedTarget.to;
+            const left = !contextual && start === end && /[\p{L}\p{N}]/u.test(textarea.value[start - 1] || '') ? ' ' : '';
+            const right = !contextual && start === end && /[\p{L}\p{N}]/u.test(textarea.value[end] || '') ? ' ' : '';
             textarea.setRangeText(left + suggestion + right, start, end, 'end');
-            if (requestedTarget) {
-              requestedTarget.value = textarea.value;
-              requestedTarget.to = start + suggestion.length;
-            }
+            requestedTarget.value = textarea.value;
+            requestedTarget.from = start + left.length;
+            requestedTarget.to = requestedTarget.from + suggestion.length;
             status.textContent = suggestion + ' entrou no verso.';
             change();
+            afterRhyme?.();
             textarea.focus();
           };
           list.append(chip);

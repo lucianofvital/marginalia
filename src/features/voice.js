@@ -7,22 +7,22 @@ const formats = {
 };
 const limit = 30 * 1024 * 1024;
 
-export function voicePanel(label, awaitingPoem = false) {
-  return `<details id="voice-panel"><summary>${label}</summary>
-    <p id="voice-help">${awaitingPoem ? 'Escreva um verso para liberar o áudio.' : 'Grave ou importe uma recitação. O áudio fica neste navegador.'}</p>
+export function voicePanel(label, awaitingPoem = false, expanded = false) {
+  return `<details id="voice-panel" ${expanded ? 'open' : ''}><summary>${label}</summary>
+    <p id="voice-help">${awaitingPoem ? 'Escreva um verso para liberar o áudio.' : 'Grave ou importe áudio de até 30 MB (MP3, M4A, WAV, OGG, WebM, FLAC ou AAC). O áudio fica neste navegador.'}</p>
     <div class="actions">
       <button class="secondary" id="voice-start" type="button" disabled>Gravar</button>
       <button class="secondary" id="voice-import" type="button" disabled>Importar áudio</button>
-      <input id="voice-file" type="file" accept="audio/*,.m4a,.wav,.mp3,.ogg,.opus,.webm,.flac,.aac" hidden>
+      <input id="voice-file" type="file" accept="audio/*,.m4a,.wav,.mp3,.ogg,.opus,.webm,.flac,.aac,.mp4" hidden>
       <button class="secondary" id="voice-stop" type="button" hidden>Parar gravação</button>
       <button class="secondary" id="voice-download" type="button" hidden>Baixar áudio</button>
       <button class="secondary" id="voice-share" type="button" hidden>Compartilhar áudio</button>
-      <button class="text-button" id="voice-delete" type="button" hidden>Apagar gravação</button>
-    </div><audio controls preload="metadata" hidden></audio><p role="status"></p>
+      <button class="text-button" id="voice-delete" type="button" hidden>Remover áudio</button>
+    </div><p id="voice-name" hidden></p><audio controls preload="metadata" hidden></audio><p role="status"></p>
   </details>`;
 }
 
-export function bindVoice(root, poem) {
+export function bindVoice(root, poem, { report } = {}) {
   const panel = root.querySelector('#voice-panel');
   const $ = selector => panel.querySelector(selector);
   const start = $('#voice-start');
@@ -30,6 +30,7 @@ export function bindVoice(root, poem) {
   const importButton = $('#voice-import');
   const input = $('#voice-file');
   const audio = $('audio');
+  const name = $('#voice-name');
   const status = $('[role=status]');
   const save = $('#voice-download');
   const share = $('#voice-share');
@@ -41,7 +42,11 @@ export function bindVoice(root, poem) {
   let closed = false;
   let timer;
 
-  $('#voice-help').textContent = 'Grave ou importe uma recitação. O áudio fica neste navegador.';
+  function tell(message) {
+    status.textContent = message;
+    if (!closed) report?.(message);
+  }
+  $('#voice-help').textContent = 'Grave ou importe áudio de até 30 MB (MP3, M4A, WAV, OGG, WebM, FLAC ou AAC). O áudio fica neste navegador.';
   function busy(active) {
     start.disabled = active || !canRecord;
     importButton.disabled = remove.disabled = active;
@@ -49,7 +54,7 @@ export function bindVoice(root, poem) {
   function asFile() {
     const type = recording.type.split(';')[0];
     const extension = Object.keys(formats).find(extension => formats[extension] === type) || 'audio';
-    return new File([recording], 'recitacao.' + extension, { type: recording.type });
+    return recording instanceof File ? recording : new File([recording], 'recitacao.' + extension, { type: recording.type });
   }
   function show(blob) {
     if (closed || !blob?.size) return;
@@ -57,18 +62,20 @@ export function bindVoice(root, poem) {
     recording = blob;
     url = URL.createObjectURL(blob);
     audio.src = url;
+    name.textContent = asFile().name;
+    name.hidden = false;
     audio.hidden = save.hidden = remove.hidden = false;
     share.hidden = !navigator.canShare?.({ files: [asFile()] });
   }
   async function store(blob, message) {
     await recordings.save(poem.id, blob);
     show(blob);
-    status.textContent = message;
+    tell(message);
   }
   recordings.get(poem.id).then(show).catch(() => {
-    status.textContent = 'Não foi possível abrir o áudio deste poema.';
+    tell('Não foi possível abrir o áudio deste poema.');
   }).finally(() => { if (!closed) busy(false); });
-  audio.onerror = () => { status.textContent = 'Este navegador não conseguiu tocar o áudio. Você ainda pode baixar o arquivo.'; };
+  audio.onerror = () => { tell('Este navegador não conseguiu tocar o áudio. Você ainda pode baixar o arquivo.'); };
   importButton.onclick = () => input.click();
   input.onchange = async () => {
     const file = input.files?.[0];
@@ -78,13 +85,13 @@ export function bindVoice(root, poem) {
     const guessedType = formats[extension];
     const type = file.type.startsWith('audio/') ? file.type : guessedType;
     if (!file.size || file.size > limit || !type) {
-      status.textContent = 'Escolha um arquivo de áudio de até 30 MB, como MP3, M4A ou WAV.';
+      tell('Escolha um arquivo de áudio de até 30 MB, como MP3, M4A ou WAV.');
       return;
     }
     if (recording && !confirm('Substituir o áudio atual por este arquivo?')) return;
     busy(true);
-    try { await store(file.slice(0, file.size, type), 'Áudio importado e salvo neste navegador.'); }
-    catch { status.textContent = 'Não foi possível guardar esse arquivo. Confira o espaço disponível.'; }
+    try { await store(new File([file], file.name, { type }), 'Áudio importado e salvo neste navegador.'); }
+    catch { tell('Não foi possível guardar esse arquivo. Confira o espaço disponível.'); }
     finally { busy(false); }
   };
   remove.onclick = async () => {
@@ -96,9 +103,9 @@ export function bindVoice(root, poem) {
       audio.load();
       URL.revokeObjectURL(url);
       url = recording = undefined;
-      audio.hidden = save.hidden = remove.hidden = share.hidden = true;
-      status.textContent = 'Áudio apagado.';
-    } catch { status.textContent = 'Não foi possível apagar o áudio.'; }
+      audio.hidden = name.hidden = save.hidden = remove.hidden = share.hidden = true;
+      tell('Áudio apagado.');
+    } catch { tell('Não foi possível apagar o áudio.'); }
     finally { busy(false); }
   };
   start.onclick = async () => {
@@ -113,7 +120,7 @@ export function bindVoice(root, poem) {
       const chunks = [];
       capture.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
       capture.onerror = () => {
-        status.textContent = 'A gravação foi interrompida.';
+        tell('A gravação foi interrompida.');
         if (capture.state !== 'inactive') capture.stop();
       };
       capture.onstop = async () => {
@@ -124,18 +131,18 @@ export function bindVoice(root, poem) {
           const blob = new Blob(chunks, { type: capture.mimeType || chunks[0]?.type });
           if (blob.size) {
             await store(blob, 'Gravação privada salva neste aparelho.');
-          } else status.textContent = 'Nenhum áudio foi gravado.';
-        } catch { status.textContent = 'Não foi possível guardar o áudio.'; }
+          } else tell('Nenhum áudio foi gravado.');
+        } catch { tell('Não foi possível guardar o áudio.'); }
         finally { busy(false); }
       };
       capture.start(1000);
       timer = setTimeout(() => { if (capture.state === 'recording') capture.stop(); }, 10 * 60 * 1000);
       stop.hidden = false;
-      status.textContent = 'Gravando…';
-      stop.focus();
+      tell('Gravando…');
+      if (stop.getClientRects().length) stop.focus();
     } catch {
       stream?.getTracks().forEach(track => track.stop());
-      status.textContent = 'Não foi possível usar o microfone. Veja se o navegador tem permissão.';
+      tell('Não foi possível usar o microfone. Veja se o navegador tem permissão.');
       busy(false);
     }
   };
@@ -146,7 +153,7 @@ export function bindVoice(root, poem) {
   };
   share.onclick = async () => {
     try { await navigator.share({ files: [asFile()] }); }
-    catch (error) { if (error.name !== 'AbortError') status.textContent = 'Não foi possível compartilhar. Você pode baixar o arquivo.'; }
+    catch (error) { if (error.name !== 'AbortError') tell('Não foi possível compartilhar. Você pode baixar o arquivo.'); }
   };
   return () => {
     closed = true;
